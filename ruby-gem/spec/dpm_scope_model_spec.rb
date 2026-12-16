@@ -100,13 +100,32 @@ RSpec.describe DfcLinkmlConnector::Dpm do
         .to eq(['ReadEverything'])
     end
 
-    it 'accepts the bare array the DPM serves for requestedScopes' do
+    it 'accepts a bare array of scope nodes' do
       assignment = described_class.from_json(
         [read_enterprise(read_enterprise_iri)], subject_id, catalogue
       )
 
       expect(assignment.subject).to eq(subject_id)
       expect(assignment.has?('ReadEnterprise')).to be true
+    end
+
+    it 'reads a bare notation literal in the list' do
+      assignment = described_class.from_json(
+        ['ReadEnterprise'], subject_id, catalogue
+      )
+
+      expect(assignment.subject).to eq(subject_id)
+      expect(assignment.has?('ReadEnterprise')).to be true
+      expect(assignment.scopes.first.iri).to eq(read_enterprise_iri)
+    end
+
+    it 'treats an empty @id as absent' do
+      assignment = described_class.from_json(
+        { '@id' => '', 'dfc-t:hasAssignedScopes' => { '@list' => [] } },
+        subject_id, catalogue
+      )
+
+      expect(assignment.subject).to eq(subject_id)
     end
 
     it 'needs a subject from somewhere' do

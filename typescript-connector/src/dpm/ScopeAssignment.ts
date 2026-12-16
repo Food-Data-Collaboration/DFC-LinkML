@@ -1,4 +1,4 @@
-import { HAS_ASSIGNED_SCOPES, RDF_LIST, SCOPE_TERM } from "./DfcTerms.js";
+import { HAS_ASSIGNED_SCOPES, RDF_LIST } from "./DfcTerms.js";
 import { Scope } from "./Scope.js";
 import { ScopeCatalogue } from "./ScopeCatalogue.js";
 
@@ -75,7 +75,7 @@ export class ScopeAssignment {
    *
    * Tolerant of the shapes that occur in practice: the whole document, the
    * `dfc-t:hasAssignedScopes` value on its own, the `@list` wrapper, and a bare
-   * array (which is what the DPM serves for `requestedScopes`).
+   * array of scope nodes.
    *
    * Nothing is dropped on the way in. An element the catalogue does not
    * recognise is kept as-is and reported by {@link unknown}.
@@ -99,18 +99,12 @@ export class ScopeAssignment {
       );
     }
     const scopes = list.map((element) => {
-      const record = ScopeAssignment.asRecord(element, "scope node");
-      const notation = record[SCOPE_TERM];
-      if (typeof notation !== "string" || notation.length === 0) {
-        throw new Error(
-          `DPM scope node carries no "${SCOPE_TERM}" literal: ${JSON.stringify(element)}`,
-        );
+      const scope = Scope.fromJSON(element);
+      const known = catalogue?.byNotation(scope.notation);
+      if (scope.iri === scope.notation && known !== undefined) {
+        return new Scope(scope.notation, known.iri);
       }
-      const idInNode = record["@id"];
-      if (typeof idInNode === "string" && idInNode.length > 0) {
-        return new Scope(notation, idInNode);
-      }
-      return new Scope(notation, catalogue?.byNotation(notation)?.iri ?? notation);
+      return scope;
     });
     return new ScopeAssignment(resolvedSubject, scopes);
   }
@@ -130,7 +124,9 @@ export class ScopeAssignment {
       return { id: undefined, list: node };
     }
     const record = ScopeAssignment.asRecord(node, "assignment");
-    const id = typeof record["@id"] === "string" ? record["@id"] : undefined;
+    const rawId = record["@id"];
+    const id =
+      typeof rawId === "string" && rawId.length > 0 ? rawId : undefined;
     const relation = record[HAS_ASSIGNED_SCOPES];
 
     if (relation === undefined) {

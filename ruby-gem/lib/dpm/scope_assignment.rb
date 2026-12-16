@@ -69,7 +69,7 @@ module DfcLinkmlConnector
       #
       # Tolerant of the shapes that occur in practice: the whole document, the
       # +dfc-t:hasAssignedScopes+ value on its own, the +@list+ wrapper, and a
-      # bare array (which is what the DPM serves for +requestedScopes+).
+      # bare array of scope nodes.
       #
       # Nothing is dropped on the way in. An element the catalogue does not
       # recognise is kept as-is and reported by #unknown.
@@ -98,21 +98,11 @@ module DfcLinkmlConnector
         'when the document carries none'.freeze
 
       def self.from_element(element, catalogue)
-        unless element.is_a?(Hash)
-          raise ArgumentError, "DPM scope node is not a Hash: #{element.inspect}"
-        end
+        scope = Scope.from_json(element)
+        known = catalogue && catalogue.by_notation(scope.notation)
+        return Scope.new(scope.notation, known.iri) if known && scope.iri == scope.notation
 
-        notation = element[DfcTerms::SCOPE_TERM]
-        if notation.nil? || notation.to_s.empty?
-          raise ArgumentError,
-                "DPM scope node carries no #{DfcTerms::SCOPE_TERM.inspect} literal: #{element.inspect}"
-        end
-
-        id = element['@id']
-        return Scope.new(notation.to_s, id.to_s) unless id.nil? || id.to_s.empty?
-
-        known = catalogue && catalogue.by_notation(notation)
-        Scope.new(notation.to_s, known ? known.iri : notation.to_s)
+        scope
       end
       private_class_method :from_element
 

@@ -121,7 +121,7 @@ describe("DPM scope model", () => {
       ]);
     });
 
-    it("accepts the bare array the DPM serves for requestedScopes", () => {
+    it("accepts a bare array of scope nodes", () => {
       const assignment = ScopeAssignment.fromJSON(
         [readEnterprise("http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise")],
         platform,
@@ -130,6 +130,30 @@ describe("DPM scope model", () => {
 
       expect(assignment.subject).toBe(platform);
       expect(assignment.has("ReadEnterprise")).toBe(true);
+    });
+
+    it("reads a bare notation literal in the list", () => {
+      const assignment = ScopeAssignment.fromJSON(
+        ["ReadEnterprise"],
+        platform,
+        catalogue,
+      );
+
+      expect(assignment.subject).toBe(platform);
+      expect(assignment.has("ReadEnterprise")).toBe(true);
+      expect(assignment.scopes[0].iri).toBe(
+        catalogue.require("ReadEnterprise").iri,
+      );
+    });
+
+    it("treats an empty @id as absent", () => {
+      const assignment = ScopeAssignment.fromJSON(
+        { "@id": "", "dfc-t:hasAssignedScopes": { "@list": [] } },
+        platform,
+        catalogue,
+      );
+
+      expect(assignment.subject).toBe(platform);
     });
 
     it("needs a subject from somewhere", () => {

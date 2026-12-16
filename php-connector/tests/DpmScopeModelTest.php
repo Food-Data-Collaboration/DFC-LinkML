@@ -139,7 +139,7 @@ final class DpmScopeModelTest extends TestCase
         );
     }
 
-    public function testAcceptsTheBareArrayTheDpmServesForRequestedScopes(): void
+    public function testAcceptsABareArrayOfScopeNodes(): void
     {
         $assignment = ScopeAssignment::fromArray(
             [$this->readEnterprise($this->readEnterpriseIri)],
@@ -149,6 +149,30 @@ final class DpmScopeModelTest extends TestCase
 
         $this->assertSame($this->subjectId, $assignment->subject);
         $this->assertTrue($assignment->has('ReadEnterprise'));
+    }
+
+    public function testReadsABareNotationLiteralInTheList(): void
+    {
+        $assignment = ScopeAssignment::fromArray(
+            ['ReadEnterprise'],
+            $this->subjectId,
+            $this->catalogue
+        );
+
+        $this->assertSame($this->subjectId, $assignment->subject);
+        $this->assertTrue($assignment->has('ReadEnterprise'));
+        $this->assertSame($this->readEnterpriseIri, $assignment->scopes[0]->iri);
+    }
+
+    public function testTreatsAnEmptyIdAsAbsent(): void
+    {
+        $assignment = ScopeAssignment::fromArray(
+            ['@id' => '', 'dfc-t:hasAssignedScopes' => ['@list' => []]],
+            $this->subjectId,
+            $this->catalogue
+        );
+
+        $this->assertSame($this->subjectId, $assignment->subject);
     }
 
     public function testNeedsASubjectFromSomewhere(): void

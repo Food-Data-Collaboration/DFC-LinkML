@@ -111,7 +111,7 @@ final class ScopeAssignment
      *
      * Tolerant of the shapes that occur in practice: the whole document, the
      * dfc-t:hasAssignedScopes value on its own, the @list wrapper, and a bare
-     * array (which is what the DPM serves for requestedScopes).
+     * array of scope nodes.
      *
      * Nothing is dropped on the way in. An element the catalogue does not
      * recognise is kept as-is and reported by unknown().
@@ -181,23 +181,11 @@ final class ScopeAssignment
 
     private static function fromElement(mixed $element, ?ScopeCatalogue $catalogue): Scope
     {
-        if (!is_array($element)) {
-            throw new \InvalidArgumentException('DPM scope node is not an object: ' . json_encode($element));
+        $scope = Scope::fromArray($element);
+        $known = $catalogue?->byNotation($scope->notation);
+        if ($known !== null && $scope->iri === $scope->notation) {
+            return new Scope($scope->notation, $known->iri);
         }
-
-        $notation = $element[DfcTerms::SCOPE_TERM] ?? null;
-        if (!is_string($notation) || $notation === '') {
-            throw new \InvalidArgumentException(
-                'DPM scope node carries no ' . DfcTerms::SCOPE_TERM
-                . ' literal: ' . json_encode($element)
-            );
-        }
-
-        $id = $element['@id'] ?? null;
-        if (is_string($id) && $id !== '') {
-            return new Scope($notation, $id);
-        }
-        $known = $catalogue?->byNotation($notation);
-        return new Scope($notation, $known?->iri ?? $notation);
+        return $scope;
     }
 }

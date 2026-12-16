@@ -48,7 +48,7 @@ export declare class ScopeAssignment {
      *
      * Tolerant of the shapes that occur in practice: the whole document, the
      * `dfc-t:hasAssignedScopes` value on its own, the `@list` wrapper, and a bare
-     * array (which is what the DPM serves for `requestedScopes`).
+     * array of scope nodes.
      *
      * Nothing is dropped on the way in. An element the catalogue does not
      * recognise is kept as-is and reported by {@link unknown}.
