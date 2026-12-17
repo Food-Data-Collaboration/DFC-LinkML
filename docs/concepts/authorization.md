@@ -40,25 +40,29 @@ exactly that gate; deciding individual operations stays in your policy layer.
 
 The six scopes are [`Scope`](../reference/model/Scope.md) concepts in the
 [Scope vocabulary](vocabularies.md#the-bundled-copy), such as `ReadEnterprise`.
-Each has both a `skos:notation` literal and a concept IRI, and the IRI is the
-unversioned
+Each has both a `skos:notation` literal and a concept IRI, and the IRI is
+versioned like every DFC term namespace:
 
 ```
-http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise
+http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise
 ```
 
-even though the file is fetched from `/v2.0.0/`. The version is in the fetch
-URL, not in the term itself.
+That is exactly what the bundled JSON-LD context's `dfc-s` prefix expands
+`dfc-s:ReadEnterprise` to; see
+[context and versioning](context-and-versioning.md#every-dfc-namespace-is-versioned)
+for why the version is in the namespace.
 
 Two consequences follow, and the SDK handles both:
 
 - Keying on the IRI would make a taxonomy version bump look like a revocation of
   every grant the platform has ever been given. The model keys on the notation
   and stores the IRI beside it, so the two can disagree without losing identity.
-- The bundled JSON-LD context prefixes `dfc-s:` with the *versioned* directory,
-  so expanding the compacted `dfc-s:ReadEnterprise` yields an IRI that does not
-  dereference. `ScopeCatalogue` therefore takes only the notation from the
-  bundled taxonomy and derives each IRI from a fixed unversioned template.
+  `ScopeCatalogue.byIri` still resolves the legacy unversioned
+  `…/taxonomies/scopes.rdf#…` form for payloads written before the pin, but
+  only the versioned form is minted and a different version is not aliased.
+- `ScopeAssignment` tolerates an element that carries only `dfc-t:scope` (the
+  notation) and no `@id`; the catalogue fills the IRI from the notation rather
+  than rejecting the element.
 
 ## Unknown scopes are surfaced, never dropped
 

@@ -83,6 +83,63 @@ def test_schema_meta_prefers_annotations_and_accepts_legacy(sch):
     assert schema_meta.taxonomy_version({}, '9.9.9') == '9.9.9'
 
 
+def _string_leaves(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for value in node.values():
+            yield from _string_leaves(value)
+    elif isinstance(node, (list, tuple)):
+        for value in node:
+            yield from _string_leaves(value)
+
+
+def test_dfc_prefixes_are_versioned(sch):
+    """Every DFC prefix pins the ontology/taxonomy version.
+
+    An unversioned DFC namespace follows the default branch to whatever is
+    published next; see AGENTS.md "Versioned DFC URIs".
+    """
+    ontology = sch['annotations']['ontology_version']
+    for name, url in (sch.get('prefixes') or {}).items():
+        if 'w3id.org/dfc/' in url:
+            assert f'/v{ontology}/' in url, f'{name} is unversioned: {url}'
+
+
+def test_dfc_slot_namespaces_are_versioned(sch):
+    """Upstream RDF mints unversioned term namespaces; the schema must pin them."""
+    ontology = sch['annotations']['ontology_version']
+    bad = []
+    for name, slot in (sch.get('slots') or {}).items():
+        namespace = ((slot or {}).get('annotations') or {}).get('namespace') or ''
+        if ('w3id.org/dfc/' in namespace
+                or 'datafoodconsortium/ontology' in namespace):
+            if f'/v{ontology}/' not in namespace:
+                bad.append(f'{name}: {namespace}')
+    assert not bad, 'unversioned DFC slot namespaces:\n' + '\n'.join(bad[:10])
+
+
+def test_dfc_taxonomy_urls_are_versioned(sch):
+    """`reachable_from` must name a versioned document, never the default branch."""
+    taxonomy_version = sch['annotations']['taxonomy_version']
+    for name, enum in (sch.get('enums') or {}).items():
+        url = ((enum or {}).get('reachable_from') or {}).get('source_ontology') or ''
+        if 'w3id.org/dfc/' in url:
+            assert f'/v{taxonomy_version}/' in url, f'{name} is unversioned: {url}'
+
+
+def test_no_dfc_term_namespace_is_unversioned(sch):
+    """Belt and braces: no DFC URL anywhere in the schema lacks the version."""
+    ontology = sch['annotations']['ontology_version']
+    taxonomy = sch['annotations']['taxonomy_version']
+    for url in _string_leaves(sch):
+        if not url.startswith(('http://w3id.org/dfc/', 'https://w3id.org/dfc/')):
+            continue
+        assert f'/v{ontology}/' in url or f'/v{taxonomy}/' in url, (
+            f'unversioned DFC URL in schema: {url}'
+        )
+
+
 def test_schema_loads_as_a_linkml_schema_definition(sch):
     """The real check: LinkML itself accepts the published schema."""
     pytest.importorskip(

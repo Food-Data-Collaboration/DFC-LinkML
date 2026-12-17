@@ -25,7 +25,7 @@ final class DpmScopeModelTest extends TestCase
     private ScopeCatalogue $catalogue;
     private string $subjectId = 'https://data.example.com/platform/p1';
     private string $readEnterpriseIri =
-        'http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise';
+        'http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise';
 
     protected function setUp(): void
     {
@@ -68,14 +68,49 @@ final class DpmScopeModelTest extends TestCase
         );
     }
 
-    public function testGivesUnversionedConceptIris(): void
+    public function testMintsVersionedConceptIrisMatchingTheBundledContext(): void
     {
-        // The bundled JSON-LD prefixes dfc-s: with the versioned directory, so
-        // expanding it would yield …/v2.0.0/scopes.rdf#…, which does not resolve.
+        // Expanding the bundled dfc-s:ReadEnterprise CURIE yields
+        // …/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise; the minted IRI must be
+        // the same, so it never follows the default branch to a later taxonomy.
         $this->assertSame(
             $this->readEnterpriseIri,
             $this->catalogue->fetch('ReadEnterprise')->iri
         );
+        $this->assertSame(
+            ScopeCatalogue::IRI_BASE . 'ReadEnterprise',
+            $this->readEnterpriseIri
+        );
+    }
+
+    public function testPinsIriBaseToTheBundledTaxonomyDfcSPrefix(): void
+    {
+        // One source for the namespace: the bundle's own @context. A taxonomy
+        // bump must move both, or this fails.
+        $bundle = json_decode(file_get_contents(ScopeCatalogue::bundledPath()), true);
+        $this->assertSame($bundle['@context']['dfc-s'], ScopeCatalogue::IRI_BASE);
+    }
+
+    public function testResolvesTheLegacyUnversionedIriToTheSameScope(): void
+    {
+        // Payloads written before the namespace was pinned carry the bare
+        // …/taxonomies/scopes.rdf#… form; it must still resolve.
+        $legacy = 'http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise';
+        $this->assertSame(
+            'ReadEnterprise',
+            $this->catalogue->byIri($legacy)?->notation
+        );
+        $this->assertSame(
+            'ReadEnterprise',
+            $this->catalogue->byIri($this->readEnterpriseIri)?->notation
+        );
+    }
+
+    public function testDoesNotAliasADifferentTaxonomyVersion(): void
+    {
+        // A v3 IRI is a different term, never an alias for the v2 one.
+        $v3 = 'http://w3id.org/dfc/taxonomies/v3.0.0/scopes.rdf#ReadEnterprise';
+        $this->assertNull($this->catalogue->byIri($v3));
     }
 
     public function testRefusesANotationTheTaxonomyDoesNotDeclare(): void

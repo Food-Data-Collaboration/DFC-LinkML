@@ -2,7 +2,7 @@ import { SemanticObject } from "./SemanticObject.js";
 import { VocabularyLoader } from "./VocabularyLoader.js";
 import { JsonLdSerializer } from "./JsonLdSerializer.js";
 import jsonld from "jsonld";
-import bundledContextV200 from "../context/context_2.0.0.js";
+import bundledContext from "../context/context_2.0.0.js";
 import { Address } from "../models/Address.js";
 import { Agent } from "../models/Agent.js";
 import { AllergenCharacteristic } from "../models/AllergenCharacteristic.js";
@@ -544,7 +544,7 @@ export class Connector {
     // ontology version, or null so the caller falls back to the network.
     loadBundledContext() {
         if (this.ontologyVersion === "2.0.0") {
-            return bundledContextV200;
+            return bundledContext;
         }
         return null;
     }

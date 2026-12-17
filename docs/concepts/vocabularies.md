@@ -80,6 +80,11 @@ re-imported without complaint. If you care, check the CURIE against the
 [reference page](../reference/model/Measure.md) for the vocabulary you are
 using.
 
+Expanded, every concept IRI is versioned — `dfc-m:Kilogram` becomes
+`…/taxonomies/v2.0.0/measures.rdf#Kilogram` — and the connectors never emit the
+versionless form; see
+[context and versioning](context-and-versioning.md#every-dfc-namespace-is-versioned).
+
 ## Loading a different version
 
 Bundled v2.0.0 is loaded unconditionally — the connectors ship only that

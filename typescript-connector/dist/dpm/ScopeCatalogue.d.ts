@@ -4,16 +4,16 @@ import { Scope } from "./Scope.js";
  *
  * The notation set is derived from the bundled v2.0.0 `scopes` taxonomy, so
  * adding a scope upstream is picked up by regeneration rather than by editing
- * this file. The concept IRIs are deliberately *not* derived from that data:
- * the bundled JSON-LD context prefixes `dfc-s:` with the versioned directory,
- * so expanding it yields `…/v2.0.0/scopes.rdf#ReadEnterprise`, whereas the RDF
- * that actually dereferences — and the IRI the DPM stores and the reference
- * client compares — is the unversioned `…/scopes.rdf#ReadEnterprise`. Hence the
- * fixed template below.
+ * this file. The concept IRIs are versioned — `…/taxonomies/v2.0.0/scopes.rdf#…`
+ * — matching what the bundled JSON-LD context's `dfc-s` prefix expands to. The
+ * unversioned `…/taxonomies/scopes.rdf#…` form some older payloads carry is
+ * still accepted by {@link byIri}, but only the versioned form is minted: an
+ * unversioned term follows whatever the default branch serves next (see
+ * AGENTS.md "Versioned DFC URIs").
  */
 export declare class ScopeCatalogue {
-    /** Namespace the taxonomy's scope concept IRIs live in. Unversioned. */
-    static readonly IRI_BASE = "http://w3id.org/dfc/taxonomies/scopes.rdf#";
+    /** Namespace the taxonomy's scope concept IRIs live in. Versioned. */
+    static readonly IRI_BASE = "http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#";
     private readonly scopes;
     private readonly notationIndex;
     private readonly iriIndex;
@@ -21,6 +21,14 @@ export declare class ScopeCatalogue {
      * @param scopes Every scope the catalogue should offer.
      */
     constructor(scopes: Scope[]);
+    /**
+     * The versioned IRI plus its versionless legacy alias.
+     *
+     * Scopes minted before the taxonomy namespace was pinned carry the
+     * unversioned `…/taxonomies/scopes.rdf#…` IRI; `byIri` still resolves those.
+     * A different *version* is not aliased — a v3 IRI is a different term.
+     */
+    private static iriForms;
     /**
      * The catalogue built from the taxonomy shipped with the package.
      *
