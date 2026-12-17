@@ -16,7 +16,7 @@ RSpec.describe DfcLinkmlConnector::Dpm do
   let(:catalogue) { DfcLinkmlConnector::Dpm::ScopeCatalogue.bundled }
   let(:subject_id) { 'https://data.example.com/platform/p1' }
   let(:read_enterprise_iri) do
-    'http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise'
+    'http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise'
   end
 
   # The reference client's payload shape, as it appears on the wire. The
@@ -44,10 +44,38 @@ RSpec.describe DfcLinkmlConnector::Dpm do
       )
     end
 
-    it 'gives unversioned concept IRIs, matching what dereferences' do
-      # The bundled JSON-LD prefixes dfc-s: with the versioned directory, so
-      # expanding it would yield …/v2.0.0/scopes.rdf#…, which does not resolve.
+    it 'mints versioned concept IRIs matching the bundled context' do
+      # Expanding the bundled dfc-s:ReadEnterprise CURIE yields
+      # …/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise; the minted IRI must be
+      # the same, so it never follows the default branch to a later taxonomy.
       expect(catalogue.fetch('ReadEnterprise').iri).to eq(read_enterprise_iri)
+      expect(read_enterprise_iri)
+        .to eq(DfcLinkmlConnector::Dpm::ScopeCatalogue::IRI_BASE + 'ReadEnterprise')
+    end
+
+    it 'pins IRI_BASE to the bundled taxonomy dfc-s prefix' do
+      # One source for the namespace: the bundle's own @context. A taxonomy
+      # bump must move both, or this fails.
+      bundle = JSON.parse(
+        File.read(DfcLinkmlConnector::Dpm::ScopeCatalogue.bundled_path)
+      )
+      expect(DfcLinkmlConnector::Dpm::ScopeCatalogue::IRI_BASE)
+        .to eq(bundle.dig('@context', 'dfc-s'))
+    end
+
+    it 'resolves the legacy unversioned IRI to the same scope' do
+      # Payloads written before the namespace was pinned carry the bare
+      # …/taxonomies/scopes.rdf#… form; it must still resolve.
+      legacy = 'http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise'
+      expect(catalogue.by_iri(legacy).notation).to eq('ReadEnterprise')
+      expect(catalogue.by_iri(read_enterprise_iri).notation)
+        .to eq('ReadEnterprise')
+    end
+
+    it 'does not alias a different taxonomy version' do
+      # A v3 IRI is a different term, never an alias for the v2 one.
+      v3 = 'http://w3id.org/dfc/taxonomies/v3.0.0/scopes.rdf#ReadEnterprise'
+      expect(catalogue.by_iri(v3)).to be_nil
     end
 
     it 'refuses a notation the taxonomy does not declare' do

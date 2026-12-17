@@ -4,6 +4,7 @@ import {
   ScopeAssignment,
   ScopeCatalogue,
 } from "../src/index.js";
+import bundledScope from "../src/taxonomies/scope.js";
 
 /**
  * The DPM scope model.
@@ -57,11 +58,40 @@ describe("DPM scope model", () => {
       ]);
     });
 
-    it("gives unversioned concept IRIs, matching what dereferences", () => {
-      // The bundled JSON-LD prefixes dfc-s: with the versioned directory, so
-      // expanding it would yield …/v2.0.0/scopes.rdf#…, which does not resolve.
+    it("mints versioned concept IRIs matching the bundled context", () => {
+      // Expanding the bundled dfc-s:ReadEnterprise CURIE yields
+      // …/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise; the minted IRI must be
+      // the same, so it never follows the default branch to a later taxonomy.
       const scope = catalogue.require("ReadEnterprise");
-      expect(scope.iri).toBe("http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise");
+      expect(scope.iri).toBe(
+        "http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise",
+      );
+      expect(scope.iri).toBe(`${ScopeCatalogue.IRI_BASE}ReadEnterprise`);
+    });
+
+    it("pins IRI_BASE to the bundled taxonomy's dfc-s prefix", () => {
+      // One source for the namespace: the bundle's own @context. A taxonomy
+      // bump must move both, or this fails.
+      expect(ScopeCatalogue.IRI_BASE).toBe(
+        (bundledScope["@context"] as Record<string, string>)["dfc-s"],
+      );
+    });
+
+    it("resolves the legacy unversioned IRI to the same scope", () => {
+      // Payloads written before the namespace was pinned carry the bare
+      // …/taxonomies/scopes.rdf#… form; it must still resolve.
+      const legacy = "http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise";
+      expect(catalogue.byIri(legacy)?.notation).toBe("ReadEnterprise");
+      expect(catalogue.byIri(`${ScopeCatalogue.IRI_BASE}ReadEnterprise`)?.notation).toBe(
+        "ReadEnterprise",
+      );
+    });
+
+    it("does not alias a different taxonomy version", () => {
+      // A v3 IRI is a different term, never an alias for the v2 one.
+      expect(
+        catalogue.byIri("http://w3id.org/dfc/taxonomies/v3.0.0/scopes.rdf#ReadEnterprise"),
+      ).toBeUndefined();
     });
 
     it("refuses a notation the taxonomy does not declare", () => {
@@ -77,7 +107,9 @@ describe("DPM scope model", () => {
 
       expect(assignment.toJSON()).toEqual(
         wirePayload(platform, [
-          readEnterprise("http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise"),
+          readEnterprise(
+            "http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise",
+          ),
         ]),
       );
     });

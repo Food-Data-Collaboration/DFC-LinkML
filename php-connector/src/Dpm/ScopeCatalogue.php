@@ -30,17 +30,17 @@ namespace DataFoodConsortium\Connector\Dpm;
  *
  * The notation set is derived from the bundled v2.0.0 scopes taxonomy, so
  * adding a scope upstream is picked up by regeneration rather than by editing
- * this file. The concept IRIs are deliberately *not* derived from that data:
- * the bundled JSON-LD context prefixes dfc-s: with the versioned directory, so
- * expanding it yields …/v2.0.0/scopes.rdf#ReadEnterprise, whereas the RDF that
- * actually dereferences — and the IRI the DPM stores and the reference client
- * compares — is the unversioned …/scopes.rdf#ReadEnterprise. Hence the fixed
- * template below.
+ * this file. The concept IRIs are versioned — …/taxonomies/v2.0.0/scopes.rdf#… —
+ * matching what the bundled JSON-LD context's dfc-s prefix expands to. The
+ * unversioned …/taxonomies/scopes.rdf#… form some older payloads carry is still
+ * accepted by byIri(), but only the versioned form is minted: an unversioned
+ * term follows whatever the default branch serves next (see AGENTS.md
+ * "Versioned DFC URIs").
  */
 final class ScopeCatalogue
 {
-    /** Namespace the taxonomy's scope concept IRIs live in. Unversioned. */
-    public const IRI_BASE = 'http://w3id.org/dfc/taxonomies/scopes.rdf#';
+    /** Namespace the taxonomy's scope concept IRIs live in. Versioned. */
+    public const IRI_BASE = 'http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#';
 
     /** Compact and expanded forms, since the bundled JSON-LD uses the former. */
     private const SKOS_CONCEPT = [
@@ -72,8 +72,25 @@ final class ScopeCatalogue
         $this->byIri = [];
         foreach ($scopes as $scope) {
             $this->byNotation[$scope->notation] = $scope;
-            $this->byIri[$scope->iri] = $scope;
+            foreach (self::iriForms($scope->iri) as $iri) {
+                $this->byIri[$iri] = $scope;
+            }
         }
+    }
+
+    /**
+     * The versioned IRI plus its versionless legacy alias.
+     *
+     * Scopes minted before the taxonomy namespace was pinned carry the
+     * unversioned …/taxonomies/scopes.rdf#… IRI; byIri() still resolves those.
+     * A different *version* is not aliased — a v3 IRI is a different term.
+     *
+     * @return string[]
+     */
+    private static function iriForms(string $iri): array
+    {
+        $alias = preg_replace('#/taxonomies/v[^/]+/#', '/taxonomies/', $iri);
+        return $alias === null || $alias === $iri ? [$iri] : [$iri, $alias];
     }
 
     /**

@@ -11,6 +11,8 @@ ontology_base: "https://w3id.org/dfc/ontology"
 ontology_filename: "src/DFC_BusinessOntology.rdf"
 technical_filename: "src/DFC_TechnicalOntology.rdf"
 
+# Upstream term namespaces are unversioned; owl2linkml.py inserts the version
+# segment into DFC ontology prefixes and slot namespaces (see _versioned_namespace).
 prefixes:
   dfc-b: "https://w3id.org/dfc/ontology/src/DFC_BusinessOntology.owl#"
   dfc-t: "https://w3id.org/dfc/ontology/src/DFC_TechnicalOntology.owl#"

@@ -717,7 +717,13 @@ def build_linkml_schema(
             "aliases": [prop_name],
             # `namespace` is not a LinkML SlotDefinition field; a top-level key
             # makes the schema unloadable by LinkML tooling (issue #49).
-            "annotations": {"namespace": prop_info.get("namespace", "")},
+            # Versioned: upstream RDF mints this namespace bare (see
+            # _versioned_namespace).
+            "annotations": {
+                "namespace": _versioned_namespace(
+                    prop_info.get("namespace", ""), ontology_version
+                )
+            },
         }
         if prop_info.get("deprecated"):
             slot_def["deprecated"] = True
@@ -734,7 +740,13 @@ def build_linkml_schema(
             "aliases": [prop_name],
             # `namespace` is not a LinkML SlotDefinition field; a top-level key
             # makes the schema unloadable by LinkML tooling (issue #49).
-            "annotations": {"namespace": prop_info.get("namespace", "")},
+            # Versioned: upstream RDF mints this namespace bare (see
+            # _versioned_namespace).
+            "annotations": {
+                "namespace": _versioned_namespace(
+                    prop_info.get("namespace", ""), ontology_version
+                )
+            },
         }
         if prop_info.get("deprecated"):
             slot_def["deprecated"] = True
@@ -855,6 +867,29 @@ def _versioned_ontology_prefix(base: str, version: str) -> str:
         head, tail = base.split(marker, 1)
         return f"{head}{marker}v{version}/{tail}"
     return base
+
+
+# Upstream RDF mints term namespaces two ways, both unversioned: the w3id
+# ontology base, and a GitHub "latest release" download alias for the few
+# properties declared in imported copies. Its JSON-LD context, by contrast,
+# declares *versioned* prefixes. Only the DFC ontology namespaces are pinned
+# here; external ones (skos, schema.org, vcard, geojson, ical) are untouched.
+_GH_LATEST = "https://github.com/datafoodconsortium/ontology/releases/latest/download/"
+_W3ID_VERSIONED = "https://w3id.org/dfc/ontology/v{version}/src/"
+
+
+def _versioned_namespace(namespace: str, version: str) -> str:
+    """Pin a DFC ontology term namespace to ``version``.
+
+    A term namespace is not the fetch URL: the version lives in the path before
+    the ``#``, and the local name is the stable term. An unversioned namespace
+    follows the default branch to whatever ontology is published next, so a
+    breaking release would silently reinterpret old data. See AGENTS.md
+    "Versioned DFC URIs".
+    """
+    if namespace.startswith(_GH_LATEST):
+        return _W3ID_VERSIONED.format(version=version) + namespace[len(_GH_LATEST):]
+    return _versioned_ontology_prefix(namespace, version)
 
 
 def fix_class_references(schema: dict) -> None:

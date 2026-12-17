@@ -39,6 +39,37 @@ python3 scripts/generate_php_connector.py [--schema …] [--output …]  # defau
 - **Constructors stay permissive.** `minimum_cardinality` is exposed via `validate()` in all three connectors, never enforced on construction — enforcing it would reject 6 of the 7 matrix scenarios.
 - **PHP trait interfaces span classes.** They group slots by interface name across the whole schema, so they derive their signature from the declaring classes' shapes (`shapes_across_classes`), never from the unscoped heuristic. Where a slot is a collection on one class and a scalar on another, the trait declares the union and each model narrows it (PHP permits narrowing a union return type) and omits `add*`/`remove*`, which only the collection side has.
 
+## Versioned DFC URIs — do not emulate upstream's unversioned term IRIs
+
+Every DFC URL a connector emits, fetches or bundles pins the version segment:
+`https://w3id.org/dfc/ontology/v{ontology_version}/…` and
+`https://w3id.org/dfc/taxonomies/v{taxonomy_version}/…`. The local name is the
+stable term; the version lives in the document/namespace part. Ontology and
+taxonomy versions move independently (`schema_meta`), so a 2.x connector must
+never resolve a term against a 3.x document.
+
+Upstream RDF is *not* a guide here: `…/taxonomies/v2.0.0/scopes.rdf` mints
+`http://w3id.org/dfc/taxonomies/scopes.rdf#ReadEnterprise` and the ontology mints
+`https://w3id.org/dfc/ontology/src/DFC_BusinessOntology.owl#…`, while upstream's
+own `context-generator.py` declares *versioned* prefixes. Both bare and
+`/v2.0.0/` URLs resolve (302 → default branch vs pinned tag), so the defect is
+identity, not dereferencing: an unversioned term follows the default branch and a
+breaking v3 silently reinterprets old grants. Expand through the bundled context
+or a version template; never copy an unversioned term IRI out of fetched RDF.
+(#53 was closed on this basis — do not reopen it as a dereferencing bug.)
+
+Guard rails already in place: `owl2linkml._versioned_namespace` versions schema
+prefixes and the slot `namespace` annotation (the GitHub
+`releases/latest/download` alias becomes the versioned w3id namespace);
+`ScopeCatalogue.IRI_BASE` is versioned and pinned to the bundle's `@context`
+`dfc-s` by tests (`byIri` still resolves the legacy unversioned form, but never
+aliases a different version); the TS generator derives its bundled
+context import from `ontology_version`. Two deliberate exceptions:
+`config/dfc-default.yaml` `prefixes` hold the *unversioned* upstream bases (the
+only place unversioned belongs — the converter adds the version), and
+`dpm/DfcTerms` `dfc-t:` is pinned to the reference client's GitHub namespace for
+wire interop. `shacl/*.ttl` is a stale pre-pipeline artifact, not shipped.
+
 ## Gotchas
 
 - Ontology URLs use `.rdf` (RDF/XML), not `.owl` — rdflib cannot parse OWL/XML `IRI` elements. Pattern: `https://w3id.org/dfc/ontology/v{version}/src/DFC_BusinessOntology.rdf`. Root `agents.md` still shows `.owl` URLs — stale, follow `config/dfc-default.yaml`.

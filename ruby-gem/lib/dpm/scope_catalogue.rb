@@ -7,16 +7,17 @@ module DfcLinkmlConnector
     # The DFC authorisation scopes the connector knows about.
     #
     # The notation set is derived from the bundled v2.0.0 +scopes+ taxonomy, so
-    # adding a scope upstream is picked up by regeneration rather than by editing
-    # this file. The concept IRIs are deliberately *not* derived from that data:
-    # the bundled JSON-LD context prefixes +dfc-s:+ with the versioned
-    # directory, so expanding it yields …/v2.0.0/scopes.rdf#ReadEnterprise,
-    # whereas the RDF that actually dereferences — and the IRI the DPM stores and
-    # the reference client compares — is the unversioned
-    # …/scopes.rdf#ReadEnterprise. Hence the fixed template below.
+    # adding a scope upstream is picked up by regeneration rather than by
+    # editing this file. The concept IRIs are versioned —
+    # …/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise — matching what the bundled
+    # JSON-LD context's +dfc-s+ prefix expands to. The unversioned
+    # …/taxonomies/scopes.rdf#ReadEnterprise form some older payloads carry is
+    # still accepted by +by_iri+, but only the versioned form is minted: an
+    # unversioned term follows whatever the default branch serves next (see
+    # AGENTS.md "Versioned DFC URIs").
     class ScopeCatalogue
-      # Namespace the taxonomy's scope concept IRIs live in. Unversioned.
-      IRI_BASE = 'http://w3id.org/dfc/taxonomies/scopes.rdf#'.freeze
+      # Namespace the taxonomy's scope concept IRIs live in. Versioned.
+      IRI_BASE = 'http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#'.freeze
 
       # Compact and expanded forms, since the bundled JSON-LD uses the former.
       SKOS_CONCEPT = ['skos:Concept',
@@ -55,12 +56,27 @@ module DfcLinkmlConnector
         @by_iri = {}
         scopes.each do |scope|
           @by_notation[scope.notation] = scope
-          @by_iri[scope.iri] = scope
+          iri_forms(scope.iri).each { |iri| @by_iri[iri] = scope }
         end
         @by_notation.freeze
         @by_iri.freeze
         freeze
       end
+
+      # The versioned IRI plus its versionless legacy alias.
+      #
+      # Scopes minted before the taxonomy namespace was pinned carry the
+      # unversioned …/taxonomies/scopes.rdf#… IRI; +by_iri+ still resolves
+      # those. A different *version* is not aliased — a v3 IRI is a different
+      # term.
+      #
+      # @param iri [String]
+      # @return [Array<String>]
+      def iri_forms(iri)
+        alias_iri = iri.sub(%r{/taxonomies/v[^/]+/}, '/taxonomies/')
+        alias_iri == iri ? [iri] : [iri, alias_iri]
+      end
+      private :iri_forms
 
       # Looks a scope up by its +skos:notation+.
       #

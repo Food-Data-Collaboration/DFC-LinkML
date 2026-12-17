@@ -82,6 +82,27 @@ The default can be overridden process-wide with
 `Connector.setDefaultContextUrl()`, which is what you want when your
 deployment pins its own mirror.
 
+## Every DFC namespace is versioned
+
+The version is part of the namespace, not just of the URL you fetch. Every DFC
+term a connector writes resolves under the pinned version —
+`…/ontology/v{ontologyVersion}/…` for classes and predicates,
+`…/taxonomies/v{taxonomyVersion}/…` for vocabulary concepts. The local name is
+the stable term; the version segment is what stops a future breaking release
+from reinterpreting documents produced today.
+
+Upstream is inconsistent here, and the connectors deliberately do not follow
+it. The DFC JSON-LD context declares *versioned* prefixes, while the RDF files
+it serves mint *unversioned* term IRIs — `…/taxonomies/scopes.rdf#ReadEnterprise`
+even at `/v2.0.0/`. Both URLs resolve (the pinned-tag path and the default
+branch), so this is not a dereferencing failure: the bare path follows the
+default branch, which is exactly what the pin prevents. The connectors follow
+the context — the bundled context pins every `dfc-*` prefix, `reachable_from`
+points at versioned taxonomy documents, and scope IRIs are versioned too. Two
+entries are deliberately unversioned: `config/dfc-default.yaml` holds
+upstream's bare prefixes for the converter to version, and the DPM wire terms
+(`dfc-t:`) are pinned to the reference client's own namespace for interop.
+
 ## Compaction: why the shape changes on the way out
 
 The connectors produce expanded JSON-LD internally — full IRIs, nested

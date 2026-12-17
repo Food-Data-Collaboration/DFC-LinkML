@@ -749,6 +749,10 @@ export class VocabularyLoader {{
 def generate_connector_class(schema_data: dict) -> str:
     ontology_version = schema_data.get('ontology_version', '2.0.0')
     taxonomy_version = schema_data.get('taxonomy_version', '2.0.0')
+    # The bundled context is a preserved, hand-maintained file named after the
+    # ontology version. Derive the import path from that version rather than
+    # pinning 2.0.0, so a version bump cannot silently import a stale bundle.
+    bundled_context = f"../context/context_{ontology_version}.js"
     class_names = sorted(schema_data.get('classes', {}).keys())
     classes = schema_data['classes']
 
@@ -896,7 +900,7 @@ export interface ValidationIssue {
 import {{ VocabularyLoader }} from "./VocabularyLoader.js";
 import {{ JsonLdSerializer }} from "./JsonLdSerializer.js";
 import jsonld from "jsonld";
-import bundledContextV200 from "../context/context_2.0.0.js";
+import bundledContext from "{bundled_context}";
 {model_imports_str}
 {type_imports_str}
 
@@ -1017,8 +1021,8 @@ export class Connector {{
   // Returns the JSON-LD context shipped with the connector for the current
   // ontology version, or null so the caller falls back to the network.
   loadBundledContext(): Record<string, unknown> | null {{
-    if (this.ontologyVersion === "2.0.0") {{
-      return bundledContextV200 as unknown as Record<string, unknown>;
+    if (this.ontologyVersion === "{ontology_version}") {{
+      return bundledContext as unknown as Record<string, unknown>;
     }}
     return null;
   }}

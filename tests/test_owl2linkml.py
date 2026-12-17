@@ -619,6 +619,38 @@ class TestEdgeCases:
         relations = get_subclass_relations(g)
         assert "Address" not in relations  # Thing is in default skip list
 
+
+class TestVersionedNamespaces:
+    """DFC term namespaces get the version; external namespaces are untouched."""
+
+    def test_w3id_ontology_namespace_gets_version(self):
+        from scripts.owl2linkml import _versioned_namespace
+
+        assert _versioned_namespace(
+            "https://w3id.org/dfc/ontology/src/DFC_BusinessOntology.owl#", "2.0.0"
+        ) == "https://w3id.org/dfc/ontology/v2.0.0/src/DFC_BusinessOntology.owl#"
+
+    def test_github_latest_alias_becomes_versioned_w3id(self):
+        """Upstream declares four properties under a floating release URL."""
+        from scripts.owl2linkml import _versioned_namespace
+
+        assert _versioned_namespace(
+            "https://github.com/datafoodconsortium/ontology/releases/latest/download/"
+            "DFC_TechnicalOntology.owl#",
+            "2.0.0",
+        ) == "https://w3id.org/dfc/ontology/v2.0.0/src/DFC_TechnicalOntology.owl#"
+
+    def test_external_namespaces_unchanged(self):
+        from scripts.owl2linkml import _versioned_namespace
+
+        for ns in (
+            "http://www.w3.org/2004/02/skos/core#",
+            "https://schema.org/",
+            "https://purl.org/geojson/vocab#",
+            "http://www.w3.org/2002/12/cal/icaltzd#",
+        ):
+            assert _versioned_namespace(ns, "2.0.0") == ns
+
     def test_subclass_relation_with_allowed_parent(self):
         """Subclass relation is returned when neither class is skipped."""
         from rdflib import Graph, URIRef, RDFS

@@ -3,10 +3,11 @@ import { SCOPE_TERM, SCOPE_TYPE } from "./DfcTerms.js";
  * One DFC authorisation scope, such as `ReadEnterprise`.
  *
  * A scope is identified by its `skos:notation`, and that literal is the only
- * canonical key. The taxonomy's term IRIs are unversioned
- * (`…/taxonomies/scopes.rdf#ReadEnterprise`) even when they are fetched through
- * the `/v2.0.0/` URL, so keying on the IRI would make a taxonomy version bump
- * look like a revocation of every grant the platform has ever been given.
+ * canonical key. The concept IRI is versioned
+ * (`…/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise`), and keying on it would
+ * make a taxonomy version bump look like a revocation of every grant the
+ * platform has ever been given — so the notation is what equality and the
+ * catalogue index use, with the IRI stored beside it.
  */
 export class Scope {
     /** `skos:notation`. The stable identity of this scope. */
