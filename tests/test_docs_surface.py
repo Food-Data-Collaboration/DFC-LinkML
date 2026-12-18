@@ -21,7 +21,8 @@ GUIDES = DOCS / 'guides'
 
 sys.path.insert(0, str(REPO))
 from scripts.generate_api_reference import (  # noqa: E402
-    OPERATIONS, TS_CONNECTOR, parse_php, parse_ruby, parse_ts,
+    DPM_OPERATIONS, OPERATIONS, TS_CONNECTOR, parse_php, parse_php_dpm,
+    parse_ruby, parse_ruby_dpm, parse_ts, parse_ts_dpm,
 )
 
 ENTRY = DOCS / 'index.md'
@@ -287,6 +288,93 @@ def test_facade_counts_match_schema_class_count():
     php_factories = len(parse_php(REPO / 'php-connector' / 'src' / 'Connector.php')[1])
     assert ts_factories == n, f'TS has {ts_factories} factories for {n} classes'
     assert php_factories == n, f'PHP has {php_factories} factories for {n} classes'
+
+
+# ---------------------------------------------------------------------------
+# DPM (authorization) surface
+# ---------------------------------------------------------------------------
+
+DPM_SURFACE = {
+    'typescript': parse_ts_dpm,
+    'ruby': parse_ruby_dpm,
+    'php': parse_php_dpm,
+}
+
+
+def test_dpm_section_is_on_every_api_page():
+    for slug in DPM_SURFACE:
+        text = read(API / f'{slug}.md')
+        assert '## DPM (authorization) surface' in text, (
+            f'{slug}.md has no DPM surface section'
+        )
+        assert '## The same DPM operation, three names' in text
+
+
+def test_dpm_pages_match_the_parsers():
+    """Every parsed DPM symbol must be on the page, and nothing private."""
+    for slug, parse in DPM_SURFACE.items():
+        parsed = parse()
+        assert parsed, f'{slug} DPM parser found nothing'
+        text = read(API / f'{slug}.md')
+        for name in parsed:
+            assert f'`{name}`' in text, f'{slug}.md omits parsed DPM symbol {name}'
+
+
+def test_dpm_operations_are_callable():
+    """Every operation named for a language must exist on that type."""
+    parsed = {
+        1: parse_ts_dpm(),
+        2: parse_ruby_dpm(),
+        3: parse_php_dpm(),
+    }
+    for op in DPM_OPERATIONS:
+        for col, types in parsed.items():
+            cls, bare, _display = op[col]
+            assert cls in types, f'{op[0]!r}: no type {cls} in column {col}'
+            members = {name for name, _kind in types[cls]}
+            assert bare in members, (
+                f'{op[0]!r}: {cls} has no member {bare!r} in column {col}'
+            )
+
+
+def test_dpm_parser_skips_private_members():
+    """A parser that ignores visibility advertises internals as API."""
+    ts = parse_ts_dpm()
+    assert 'iriForms' not in {n for n, _ in ts['ScopeCatalogue']}
+    rb = parse_ruby_dpm()
+    assert 'prepare_assignment' not in {n for n, _ in rb['ScopeStore']}
+    assert 'UTC_TIMESTAMP' not in {n for n, _ in rb['ScopeAssignment']}
+    assert 'SKOS_CONCEPT' not in {n for n, _ in rb['ScopeCatalogue']}
+    php = parse_php_dpm()
+    assert 'loadMap' not in {n for n, _ in php['FileScopeStore']}
+    assert 'writeAll' not in {n for n, _ in php['FileScopeStore']}
+
+
+def test_dpm_parser_finds_the_store_contract():
+    expected = {'put', 'get', 'list', 'remove', 'check'}
+    for slug, parse in DPM_SURFACE.items():
+        parsed = parse()
+        assert 'ScopeStore' in parsed, f'{slug} has no ScopeStore'
+        members = {name for name, _kind in parsed['ScopeStore']}
+        assert expected <= members, f'{slug} ScopeStore missing {expected - members}'
+
+
+def test_dpm_parser_finds_every_shared_type():
+    shared = {
+        'Scope', 'ScopeAssignment', 'ScopeCatalogue', 'PlatformScopes',
+        'ScopeRouter', 'InMemoryScopeStore', 'FileScopeStore',
+    }
+    for slug, parse in DPM_SURFACE.items():
+        parsed = parse()
+        missing = shared - set(parsed)
+        assert not missing, f'{slug} DPM parser missed {sorted(missing)}'
+
+
+def test_dpm_operator_members_render_without_call_syntax():
+    """Ruby's `==` is a method, but `==()` is not how a reader writes it."""
+    text = read(API / 'ruby.md')
+    assert '`==`' in text
+    assert '`==()`' not in text
 
 
 # ---------------------------------------------------------------------------

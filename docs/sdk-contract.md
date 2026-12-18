@@ -57,6 +57,65 @@ schema annotations, never edited by hand.
 - **No network required** for construct/export/import with bundled data;
   taxonomy/context fetch methods are opt-in.
 
+## DPM (authorization) surface
+
+The Data Permission Module types are **hand-written**, not generated: the
+assignment table is deployment state, so it does not appear in the model
+reference. They ship in `dpm/` in each connector and are exported from the
+package entry point. [Authorization](concepts/authorization.md) explains why
+the model is split this way; the generated
+[API reference](reference/api/index.md) lists every public member.
+
+| Concept | TypeScript | Ruby | PHP |
+|---|---|---|---|
+| One scope, keyed on `skos:notation` | `Scope` | `Dpm::Scope` | `Dpm\Scope` |
+| The scope set, from the bundled taxonomy | `ScopeCatalogue` | `Dpm::ScopeCatalogue` | `Dpm\ScopeCatalogue` |
+| One platform's grant | `ScopeAssignment` | `Dpm::ScopeAssignment` | `Dpm\ScopeAssignment` |
+| An owner's platforms collection | `PlatformScopes` | `Dpm::PlatformScopes` | `Dpm\PlatformScopes` |
+| Scope → API path mapping | `ScopeRouter` | `Dpm::ScopeRouter` | `Dpm\ScopeRouter` |
+| Storage contract | `ScopeStore` (interface) | `Dpm::ScopeStore` (base class) | `Dpm\ScopeStore` (interface) |
+| Backend failure | `ScopeStoreError` | `Dpm::ScopeStoreError` | `Dpm\ScopeStoreException` |
+
+Reference stores: `InMemoryScopeStore` and `FileScopeStore` in all three, plus
+`PdoScopeStore` in PHP (any PDO driver; SQLite in the test suite). They are
+references, not a production database — the file store is last-write-wins and
+rewrites its whole envelope on every write.
+
+### Store contract
+
+`put(owner, subject, scopes, metadata?)`, `get(owner, subject)`,
+`list(owner)`, `remove(owner, subject)`,
+`check(owner, subject, scope)` — keyed on `(owner, subject)`.
+
+- `put` rejects any scope the catalogue does not recognise and canonicalises
+  the stored IRI from the catalogue. An empty list is a valid revocation.
+- `check` returns `allowed`, `no-grant` or `unknown-scope`. `unknown-scope` is
+  a denial: a scope the catalogue cannot interpret can never be permissive.
+- A backend failure raises `ScopeStoreError` / `ScopeStoreException`. It is
+  **not** a verdict, so an outage cannot be mistaken for "no grant". Fail
+  closed and propagate it.
+
+Metadata is `localId`, `decidedBy` and `decidedAt` — the last validated as an
+ISO-8601 UTC timestamp in all three. None of it is serialized onto the wire;
+it belongs to the store envelope, beside the assignment.
+
+### Router
+
+`ScopeRouter` binds the explicit scope → `(segment, verb)` table to the
+catalogue and fails to construct if the two disagree in either direction: a
+shipped scope with no route, or a route naming a scope the catalogue does not
+ship. It builds `/enterprises/{owner}/platforms` and
+`/enterprises/{owner}/platforms/{localId}`, percent-encoding every character
+outside the RFC 3986 unreserved set.
+
+### Added in 3.0.0
+
+The whole DPM surface is new in 3.0.0, so there is nothing to migrate from.
+`ScopeAssignment` takes `(owner, subject, scopes, metadata?)`; import takes
+`fromJSON(node, owner, catalogue?)` / `from_json(node, owner, catalogue)` /
+`fromArray($node, $owner, $catalogue)`. The **owner is required** and comes
+from the request context; the subject is read from the platform node's `@id`.
+
 ## TypeScript — `@siol-data/linkml-connector-dfc-v2.0`
 
 ```ts
@@ -71,6 +130,12 @@ import { Connector, Organization, SuppliedProduct } from "@siol-data/linkml-conn
   `connector.import(data): SemanticObject[]`.
 - `SemanticObject`, `JsonLdSerializer`, `VocabularyLoader` are public but
   advanced use; prefer `Connector`.
+- DPM: `Scope`, `ScopeCatalogue`, `ScopeAssignment`, `PlatformScopes`,
+  `ScopeRouter`, `InMemoryScopeStore`, `FileScopeStore` and the `ScopeVerdict`
+  values are exported from the entry point, with `ScopeStore` and
+  `ScopeAssignmentOptions` as types. `ScopeAssignment` takes
+  `(owner, subject, scopes, { localId, decidedBy, decidedAt }?)`; `check()`
+  returns a `ScopeVerdict` or throws `ScopeStoreError`.
 - Internal: anything under `dist/` not re-exported from the package index.
 
 ## Ruby — `dfc-linkml-connector-dfc-v2.0`
@@ -89,6 +154,10 @@ require "dfc_linkml_connector"
   `config/dfc-original-api.yaml`.
 - `connector.export(*objects): String`, `connector.import(json): Array`
   (always an array).
+- DPM at `DfcLinkmlConnector::Dpm::*`: `ScopeAssignment.new(owner, subject,
+  scopes, local_id: nil, decided_by: nil, decided_at: nil)`; `ScopeStore` is
+  the base class, `check` returns a `ScopeVerdict` string and backend failure
+  raises `ScopeStoreError`.
 - Internal: `Core::SemanticObject` registry, serializer/loader internals.
 
 ## PHP — `siol-data/dfc-connector-dfc-v2.0`
@@ -107,6 +176,12 @@ use DataFoodConsortium\Connector\Connector;
   `import(array|string $data): array` (always an array).
 - Taxonomy getters (`getFacet()`, …) and `load*()` overrides; bundled
   `vocabularies/*.jsonld` + `contexts/*.json` ship offline data.
+- DPM at `DataFoodConsortium\Connector\Dpm\*`: `ScopeAssignment` takes
+  `($owner, $subject, $scopes, $localId = null, $decidedBy = null,
+  $decidedAt = null)`; `ScopeStore` is the interface implemented by
+  `AbstractScopeStore` subclasses, `check()` returns a `ScopeVerdict` constant
+  and throws `ScopeStoreException`; `PdoScopeStore` needs the `pdo` extension
+  and a driver.
 - Internal: trait/entity interfaces other than the implemented API,
   `SemanticObject` registry mechanics.
 

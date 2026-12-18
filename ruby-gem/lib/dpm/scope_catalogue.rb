@@ -24,6 +24,7 @@ module DfcLinkmlConnector
                       'http://www.w3.org/2004/02/skos/core#Concept'].freeze
       SKOS_NOTATION = ['skos:notation',
                        'http://www.w3.org/2004/02/skos/core#notation'].freeze
+      private_constant :SKOS_CONCEPT, :SKOS_NOTATION
 
       # @return [Array<Scope>] every scope, in taxonomy order.
       attr_reader :all

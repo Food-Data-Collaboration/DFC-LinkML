@@ -41,6 +41,7 @@ module DfcLinkmlConnector
       # UTC ISO-8601 timestamp pattern: YYYY-MM-DDTHH:MM:SS(.fraction)?Z.
       UTC_TIMESTAMP =
         /\A(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?Z\z/.freeze
+      private_constant :UTC_TIMESTAMP
 
       # @param owner [String] DFC Agent whose data is shared
       # @param subject [String] +@id+ of the platform or organisation holding the scopes
