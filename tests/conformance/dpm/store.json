@@ -1,0 +1,99 @@
+{
+  "steps": [
+    {"op": "check", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scope": "ReadEnterprise"},
+    {"op": "check", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scope": "ReadEverything"},
+    {"op": "get", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1"},
+    {"op": "list", "owner": "https://data.example.com/enterprise/e1"},
+    {"op": "remove", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1"},
+    {"op": "put", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scopes": ["ReadEnterprise", "WriteOrders"], "localId": "plat-1", "decidedBy": "https://id.example.com/users/alice", "decidedAt": "2026-08-29T10:30:00Z"},
+    {"op": "get", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1"},
+    {"op": "check", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scope": "ReadEnterprise"},
+    {"op": "check", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scope": "WriteOrders"},
+    {"op": "check", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scope": "ReadOrders"},
+    {"op": "check", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scope": "ReadEverything"},
+    {"op": "check", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p2", "scope": "ReadEnterprise"},
+    {"op": "check", "owner": "https://data.example.com/enterprise/e2", "subject": "https://data.example.com/platform/p1", "scope": "ReadEnterprise"},
+    {"op": "put", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p2", "scopes": ["ReadOrders"]},
+    {"op": "list", "owner": "https://data.example.com/enterprise/e1"},
+    {"op": "list", "owner": "https://data.example.com/enterprise/e2"},
+    {"op": "put", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scopes": []},
+    {"op": "get", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1"},
+    {"op": "check", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scope": "ReadEnterprise"},
+    {"op": "put", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1", "scopes": ["ReadEverything"]},
+    {"op": "get", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1"},
+    {"op": "remove", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1"},
+    {"op": "remove", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1"},
+    {"op": "get", "owner": "https://data.example.com/enterprise/e1", "subject": "https://data.example.com/platform/p1"},
+    {"op": "list", "owner": "https://data.example.com/enterprise/e1"},
+    {"op": "put", "owner": "https://data.example.com/enterprise/e1", "subject": "", "scopes": ["ReadEnterprise"]},
+    {"op": "list", "owner": ""}
+  ],
+  "expected": [
+    {"op": "check", "verdict": "no-grant"},
+    {"op": "check", "verdict": "unknown-scope"},
+    {"op": "get", "assignment": null},
+    {"op": "list", "subjects": []},
+    {"op": "remove", "removed": false},
+    {"op": "put", "ok": true},
+    {
+      "op": "get",
+      "assignment": {
+        "owner": "https://data.example.com/enterprise/e1",
+        "subject": "https://data.example.com/platform/p1",
+        "localId": "plat-1",
+        "scopes": ["ReadEnterprise", "WriteOrders"],
+        "decidedBy": "https://id.example.com/users/alice",
+        "decidedAt": "2026-08-29T10:30:00Z"
+      }
+    },
+    {"op": "check", "verdict": "allowed"},
+    {"op": "check", "verdict": "allowed"},
+    {"op": "check", "verdict": "no-grant"},
+    {"op": "check", "verdict": "unknown-scope"},
+    {"op": "check", "verdict": "no-grant"},
+    {"op": "check", "verdict": "no-grant"},
+    {"op": "put", "ok": true},
+    {
+      "op": "list",
+      "subjects": [
+        "https://data.example.com/platform/p1",
+        "https://data.example.com/platform/p2"
+      ]
+    },
+    {"op": "list", "subjects": []},
+    {"op": "put", "ok": true},
+    {
+      "op": "get",
+      "assignment": {
+        "owner": "https://data.example.com/enterprise/e1",
+        "subject": "https://data.example.com/platform/p1",
+        "localId": null,
+        "scopes": [],
+        "decidedBy": null,
+        "decidedAt": null
+      }
+    },
+    {"op": "check", "verdict": "no-grant"},
+    {"op": "put", "error": "unknown-scope"},
+    {
+      "op": "get",
+      "assignment": {
+        "owner": "https://data.example.com/enterprise/e1",
+        "subject": "https://data.example.com/platform/p1",
+        "localId": null,
+        "scopes": [],
+        "decidedBy": null,
+        "decidedAt": null
+      }
+    },
+    {"op": "remove", "removed": true},
+    {"op": "remove", "removed": false},
+    {"op": "get", "assignment": null},
+    {
+      "op": "list",
+      "subjects": ["https://data.example.com/platform/p2"]
+    },
+    {"op": "put", "error": "invalid-argument"},
+    {"op": "list", "error": "invalid-argument"}
+  ]
+}

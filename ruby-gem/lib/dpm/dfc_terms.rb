@@ -28,6 +28,15 @@ module DfcLinkmlConnector
       # The +skos:notation+ literal inside each list element.
       SCOPE_TERM = 'dfc-t:scope'.freeze
 
+      # The rdf:List of platform nodes in a DPM collection document.
+      PLATFORMS = 'dfc-t:platforms'.freeze
+
+      # The +@type+ of a platform node in a DPM document.
+      PLATFORM_TYPE = 'dfc-t:Platform'.freeze
+
+      # The DPM server-internal id of a platform's holder. Not identity.
+      LOCAL_ID = 'localId'.freeze
+
       # The +@type+ of the list wrapper itself.
       RDF_LIST = 'rdf:List'.freeze
     end

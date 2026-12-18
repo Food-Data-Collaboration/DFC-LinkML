@@ -539,6 +539,7 @@ end
 
 def generate_vocabulary_loader(schema_data: dict) -> str:
     """Generate the VocabularyLoader class with versioned taxonomy URLs."""
+    ontology_version = schema_data.get('ontology_version', '2.0.0')
     taxonomy_version = schema_data.get('taxonomy_version', '2.0.0')
     enum_names = list(schema_data.get('enums', {}).keys())
 
@@ -583,7 +584,7 @@ module DfcLinkmlConnector
         "vocabularyterms" => "VocabularyTerm",
       }.freeze
 
-      def initialize(taxonomy_version: "__TAXONOMY_VERSION__", ontology_version: "__TAXONOMY_VERSION__")
+      def initialize(taxonomy_version: "__TAXONOMY_VERSION__", ontology_version: "__ONTOLOGY_VERSION__")
         @taxonomy_version = taxonomy_version
         @ontology_version = ontology_version
         @vocabularies = {}
@@ -657,6 +658,7 @@ end
 '''
 
     code = code.replace('__TAXONOMY_VERSION__', taxonomy_version)
+    code = code.replace('__ONTOLOGY_VERSION__', ontology_version)
     code = code.replace('ENUM_METHODS', enum_methods.rstrip())
     return code
 

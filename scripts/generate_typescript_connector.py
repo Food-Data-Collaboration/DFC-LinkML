@@ -589,6 +589,7 @@ export class JsonLdSerializer {
 
 
 def generate_vocabulary_loader(schema_data: dict) -> str:
+    ontology_version = schema_data.get('ontology_version', '2.0.0')
     taxonomy_version = schema_data.get('taxonomy_version', '2.0.0')
     taxonomy_base_url = f'https://w3id.org/dfc/taxonomies/v{taxonomy_version}'
     enum_names = list(schema_data.get('enums', {}).keys())
@@ -638,7 +639,7 @@ export class VocabularyLoader {{
    * @param taxonomyVersion Version of the SKOS taxonomies to load.
    * @param ontologyVersion Version of the DFC ontology whose context to use.
    */
-  constructor(taxonomyVersion: string = "{taxonomy_version}", ontologyVersion: string = "{taxonomy_version}") {{
+  constructor(taxonomyVersion: string = "{taxonomy_version}", ontologyVersion: string = "{ontology_version}") {{
     this.taxonomyVersion = taxonomyVersion;
     this.ontologyVersion = ontologyVersion;
     this.vocabularies = new Map();

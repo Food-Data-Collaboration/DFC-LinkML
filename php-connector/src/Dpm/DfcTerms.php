@@ -53,6 +53,15 @@ final class DfcTerms
     /** The skos:notation literal inside each list element. */
     public const SCOPE_TERM = 'dfc-t:scope';
 
+    /** The rdf:List of platform nodes in a DPM collection document. */
+    public const PLATFORMS = 'dfc-t:platforms';
+
+    /** The @type of a platform node in a DPM document. */
+    public const PLATFORM_TYPE = 'dfc-t:Platform';
+
+    /** The DPM server-internal id of a platform's holder. Not identity. */
+    public const LOCAL_ID = 'localId';
+
     /** The @type of the list wrapper itself. */
     public const RDF_LIST = 'rdf:List';
 }

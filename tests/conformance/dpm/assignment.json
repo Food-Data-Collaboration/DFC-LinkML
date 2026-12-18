@@ -1,0 +1,52 @@
+{
+  "kind": "assignment",
+  "owner": "https://data.example.com/enterprise/e1",
+  "document": {
+    "@id": "https://data.example.com/platform/p1",
+    "@type": "dfc-t:Platform",
+    "localId": "plat-1",
+    "dfc-t:hasAssignedScopes": {
+      "@type": "rdf:List",
+      "@list": [
+        {
+          "@id": "http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise",
+          "dfc-t:scope": "ReadEnterprise",
+          "@type": "dfc-t:Scope"
+        },
+        {
+          "@id": "http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#WriteOrders",
+          "dfc-t:scope": "WriteOrders",
+          "@type": "dfc-t:Scope"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "kind": "assignment",
+    "owner": "https://data.example.com/enterprise/e1",
+    "subject": "https://data.example.com/platform/p1",
+    "localId": "plat-1",
+    "scopes": ["ReadEnterprise", "WriteOrders"],
+    "unknown": [],
+    "exported": {
+      "@id": "https://data.example.com/platform/p1",
+      "@type": "dfc-t:Platform",
+      "localId": "plat-1",
+      "dfc-t:hasAssignedScopes": {
+        "@type": "rdf:List",
+        "@list": [
+          {
+            "@id": "http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise",
+            "dfc-t:scope": "ReadEnterprise",
+            "@type": "dfc-t:Scope"
+          },
+          {
+            "@id": "http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#WriteOrders",
+            "dfc-t:scope": "WriteOrders",
+            "@type": "dfc-t:Scope"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -9,6 +9,15 @@
 require __DIR__ . '/../../../php-connector/vendor/autoload.php';
 
 use DataFoodConsortium\Connector\Connector;
+use DataFoodConsortium\Connector\Dpm\FileScopeStore;
+use DataFoodConsortium\Connector\Dpm\InMemoryScopeStore;
+use DataFoodConsortium\Connector\Dpm\PdoScopeStore;
+use DataFoodConsortium\Connector\Dpm\PlatformScopes;
+use DataFoodConsortium\Connector\Dpm\Scope;
+use DataFoodConsortium\Connector\Dpm\ScopeAssignment;
+use DataFoodConsortium\Connector\Dpm\ScopeCatalogue;
+use DataFoodConsortium\Connector\Dpm\ScopeRouter;
+use DataFoodConsortium\Connector\Dpm\ScopeStoreException;
 use DataFoodConsortium\Connector\SemanticObject;
 
 $subcommand = $argv[1] ?? null;
@@ -105,6 +114,265 @@ function importData(): void
     echo $connector->export(...$objects);
 }
 
+function dpmModel(string $path): array
+{
+    $spec = json_decode(file_get_contents($path), true);
+    $catalogue = ScopeCatalogue::bundled();
+    if ($spec['kind'] === 'assignment') {
+        $assignment = ScopeAssignment::fromArray(
+            $spec['document'],
+            $spec['owner'],
+            $catalogue
+        );
+        return [
+            'kind' => 'assignment',
+            'owner' => $assignment->owner,
+            'subject' => $assignment->subject,
+            'localId' => $assignment->localId,
+            'scopes' => array_map(
+                fn(Scope $s): string => $s->notation,
+                $assignment->scopes
+            ),
+            'unknown' => array_map(
+                fn(Scope $s): string => $s->notation,
+                $assignment->unknown($catalogue)
+            ),
+            'exported' => $assignment->toArray(),
+        ];
+    }
+    if ($spec['kind'] === 'collection') {
+        $collection = PlatformScopes::fromArray(
+            $spec['document'],
+            $spec['owner'],
+            $catalogue
+        );
+        return [
+            'kind' => 'collection',
+            'owner' => $collection->owner,
+            'id' => $collection->id,
+            'subjects' => array_map(
+                fn(ScopeAssignment $a): string => $a->subject,
+                $collection->assignments
+            ),
+            'assignments' => array_map(
+                fn(ScopeAssignment $a): array => [
+                    'subject' => $a->subject,
+                    'localId' => $a->localId,
+                    'scopes' => array_map(
+                        fn(Scope $s): string => $s->notation,
+                        $a->scopes
+                    ),
+                    'unknown' => array_map(
+                        fn(Scope $s): string => $s->notation,
+                        $a->unknown($catalogue)
+                    ),
+                ],
+                $collection->assignments
+            ),
+            'unknown' => array_map(
+                fn(Scope $s): string => $s->notation,
+                $collection->unknown($catalogue)
+            ),
+            'exported' => $collection->toArray(),
+        ];
+    }
+    throw new RuntimeException('Unknown DPM fixture kind: ' . $spec['kind']);
+}
+
+function dpmRoutes(string $path): array
+{
+    $spec = json_decode(file_get_contents($path), true);
+    $catalogue = ScopeCatalogue::bundled();
+    $router = new ScopeRouter($catalogue);
+    $segments = [];
+    $verbs = [];
+    foreach ($catalogue->all() as $scope) {
+        $segments[$scope->notation] = $router->segment($scope);
+        $verbs[$scope->notation] = $router->verb($scope);
+    }
+    return [
+        'routes' => ScopeRouter::ROUTES,
+        'segments' => $segments,
+        'verbs' => $verbs,
+        'scopeFor' => array_map(
+            fn(array $item): array => [
+                'segment' => $item['segment'],
+                'verb' => $item['verb'],
+                'notation' => $router->scopeFor($item['segment'], $item['verb'])->notation,
+            ],
+            $spec['scope_for'] ?? []
+        ),
+        'paths' => array_map(
+            fn(array $item): string => $item['kind'] === 'platforms'
+                ? $router->platformsPath($item['owner'])
+                : $router->platformPath($item['owner'], $item['localId']),
+            $spec['path_cases'] ?? []
+        ),
+    ];
+}
+
+function dpmScope(ScopeCatalogue $catalogue, string $notation): Scope
+{
+    $known = $catalogue->byNotation($notation);
+    return new Scope($notation, $known !== null ? $known->iri : $notation);
+}
+
+function dpmAssignmentSummary(ScopeAssignment $assignment): array
+{
+    return [
+        'owner' => $assignment->owner,
+        'subject' => $assignment->subject,
+        'localId' => $assignment->localId,
+        'scopes' => array_map(
+            fn(Scope $s): string => $s->notation,
+            $assignment->scopes
+        ),
+        'decidedBy' => $assignment->decidedBy,
+        'decidedAt' => $assignment->decidedAt,
+    ];
+}
+
+function classifyStoreError(Throwable $e): string
+{
+    if ($e instanceof ScopeStoreException) {
+        return 'store-error';
+    }
+    if (str_contains($e->getMessage(), 'Cannot store unknown DFC scope')) {
+        return 'unknown-scope';
+    }
+    return 'invalid-argument';
+}
+
+/**
+ * @param callable(): \DataFoodConsortium\Connector\Dpm\ScopeStore $makeStore
+ */
+function runStoreSteps(ScopeCatalogue $catalogue, callable $makeStore, array $steps): array
+{
+    $transcript = [];
+    foreach ($steps as $step) {
+        $store = $makeStore();
+        try {
+            switch ($step['op']) {
+                case 'put':
+                    $scopes = array_map(
+                        fn(string $notation): Scope => dpmScope($catalogue, $notation),
+                        $step['scopes'] ?? []
+                    );
+                    $store->put(
+                        $step['owner'],
+                        $step['subject'],
+                        $scopes,
+                        $step['localId'] ?? null,
+                        $step['decidedBy'] ?? null,
+                        $step['decidedAt'] ?? null
+                    );
+                    $transcript[] = ['op' => 'put', 'ok' => true];
+                    break;
+                case 'get':
+                    $assignment = $store->get($step['owner'], $step['subject']);
+                    $transcript[] = [
+                        'op' => 'get',
+                        'assignment' => $assignment === null
+                            ? null
+                            : dpmAssignmentSummary($assignment),
+                    ];
+                    break;
+                case 'list':
+                    $transcript[] = [
+                        'op' => 'list',
+                        'subjects' => array_map(
+                            fn(ScopeAssignment $a): string => $a->subject,
+                            $store->list($step['owner'])
+                        ),
+                    ];
+                    break;
+                case 'remove':
+                    $transcript[] = [
+                        'op' => 'remove',
+                        'removed' => $store->remove($step['owner'], $step['subject']),
+                    ];
+                    break;
+                case 'check':
+                    $transcript[] = [
+                        'op' => 'check',
+                        'verdict' => $store->check(
+                            $step['owner'],
+                            $step['subject'],
+                            $step['scope']
+                        ),
+                    ];
+                    break;
+                default:
+                    throw new RuntimeException('Unknown DPM store operation: ' . $step['op']);
+            }
+        } catch (Throwable $e) {
+            $transcript[] = ['op' => $step['op'], 'error' => classifyStoreError($e)];
+        }
+    }
+    return $transcript;
+}
+
+function removeTree(string $dir): void
+{
+    if (!is_dir($dir)) {
+        return;
+    }
+    foreach (scandir($dir) ?: [] as $entry) {
+        if ($entry === '.' || $entry === '..') {
+            continue;
+        }
+        $path = $dir . '/' . $entry;
+        if (is_dir($path)) {
+            removeTree($path);
+        } else {
+            @unlink($path);
+        }
+    }
+    @rmdir($dir);
+}
+
+function dpmStore(string $path): array
+{
+    $spec = json_decode(file_get_contents($path), true);
+    $catalogue = ScopeCatalogue::bundled();
+    $memoryStore = new InMemoryScopeStore($catalogue);
+    $memory = runStoreSteps($catalogue, fn() => $memoryStore, $spec['steps']);
+    $dir = sys_get_temp_dir() . '/dfc-dpm-store-' . bin2hex(random_bytes(8));
+    if (!mkdir($dir, 0777, true)) {
+        throw new RuntimeException('Cannot create temp directory ' . $dir);
+    }
+    try {
+        $file = $dir . '/scopes.json';
+        $fileTranscript = runStoreSteps(
+            $catalogue,
+            fn() => new FileScopeStore($file, $catalogue),
+            $spec['steps']
+        );
+    } finally {
+        removeTree($dir);
+    }
+    return ['memory' => $memory, 'file' => $fileTranscript];
+}
+
+function dpmStorePdo(string $path): array
+{
+    if (!extension_loaded('pdo_sqlite')) {
+        return ['available' => false];
+    }
+    $spec = json_decode(file_get_contents($path), true);
+    $catalogue = ScopeCatalogue::bundled();
+    $pdo = new PDO('sqlite::memory:');
+    $store = new PdoScopeStore($pdo, $catalogue);
+    return [
+        'available' => true,
+        'transcript' => runStoreSteps(
+            $catalogue,
+            fn() => $store,
+            $spec['steps']
+        ),
+    ];
+}
+
 switch ($subcommand) {
     case 'capabilities':
         capabilities();
@@ -120,7 +388,44 @@ switch ($subcommand) {
             exit(1);
         }
         break;
+    case 'dpm-model':
+        try {
+            echo json_encode(dpmModel($argv[2]));
+        } catch (\Throwable $e) {
+            fwrite(STDERR, (string) $e);
+            exit(1);
+        }
+        break;
+    case 'dpm-routes':
+        try {
+            echo json_encode(dpmRoutes($argv[2]));
+        } catch (\Throwable $e) {
+            fwrite(STDERR, (string) $e);
+            exit(1);
+        }
+        break;
+    case 'dpm-store':
+        try {
+            echo json_encode(dpmStore($argv[2]));
+        } catch (\Throwable $e) {
+            fwrite(STDERR, (string) $e);
+            exit(1);
+        }
+        break;
+    case 'dpm-store-pdo':
+        try {
+            echo json_encode(dpmStorePdo($argv[2]));
+        } catch (\Throwable $e) {
+            fwrite(STDERR, (string) $e);
+            exit(1);
+        }
+        break;
     default:
-        fwrite(STDERR, "usage: our-php.php {capabilities|export <scenario.json>|import}\n");
+        fwrite(
+            STDERR,
+            "usage: our-php.php {capabilities|export <scenario.json>|import|"
+            . "dpm-model <fixture.json>|dpm-routes <fixture.json>|dpm-store <fixture.json>|"
+            . "dpm-store-pdo <fixture.json>}\n"
+        );
         exit(1);
 }
