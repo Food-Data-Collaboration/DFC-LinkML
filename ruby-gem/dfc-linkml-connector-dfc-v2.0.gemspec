@@ -1,6 +1,6 @@
 Gem::Specification.new do |spec|
-  spec.name          = 'dfc-linkml-connector'
-  spec.version       = '2.1.0'
+  spec.name          = 'dfc-linkml-connector-dfc-v2.0'
+  spec.version       = '3.0.0'
   spec.authors       = ["Data Food Consortium"]
   spec.email         = ["hello@fooddatacollaboration.org.uk"]
   spec.summary       = 'Generated LinkML schema'
@@ -23,6 +23,10 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = ">= 2.7.0"
 
   spec.metadata = {
-    "rubygems_mfa_required" => "true"
+    "rubygems_mfa_required" => "true",
+    "source_code_uri" => "https://github.com/Food-Data-Collaboration/DFC-LinkML",
+    "dfc_sdk_version" => "3.0.0",
+    "dfc_ontology_version" => "2.0.0",
+    "dfc_taxonomy_version" => "2.0.0"
   }
 end

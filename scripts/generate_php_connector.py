@@ -26,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cardinality  # noqa: E402
+import package_identity  # noqa: E402
 import preserve  # noqa: E402
 import schema_meta  # noqa: E402
 
@@ -34,9 +35,31 @@ import schema_meta  # noqa: E402
 # namespace lives (issue #42).
 PRESERVED_SRC_SUBTREES = ('Auth', 'Dpm')
 
-# Publish identity, shared with the TypeScript and Ruby packages.
-PACKAGIST_PACKAGE_NAME = "siol-data/dfc-connector"
+# Publish homepage. The package name is derived from the DFC release line by
+# scripts/package_identity.py (Strategy C), shared with the TypeScript and
+# Ruby packages.
 REPO_HOMEPAGE = "https://github.com/Food-Data-Collaboration/DFC-LinkML"
+
+
+def packagist_package_name() -> str:
+    return package_identity.package_name("php")
+
+
+def release_metadata(schema_data: dict) -> dict:
+    """Composer `extra` metadata pinning the generated package's versions.
+
+    Composer has no dedicated field for SDK/ontology/taxonomy pins; `extra`
+    is the supported place for package-internal metadata and is rendered on
+    packagist. JSR has no equivalent field, which is why TypeScript exposes
+    the pins as exported constants instead.
+    """
+    return {
+        "dfc": {
+            "sdk_version": package_identity.sdk_version(),
+            "ontology_version": str(schema_data.get("ontology_version", "")),
+            "taxonomy_version": str(schema_data.get("taxonomy_version", "")),
+        }
+    }
 
 
 def parse_schema(schema_path: str) -> dict:
@@ -519,7 +542,7 @@ def generate_composer_json(schema_data: dict) -> str:
     generated separately by generate_root_composer_json().
     """
     data = {
-        "name": PACKAGIST_PACKAGE_NAME,
+        "name": packagist_package_name(),
         "type": "library",
         "description": "DFC LinkML Semantic Object Connector for PHP",
         "keywords": [
@@ -527,6 +550,7 @@ def generate_composer_json(schema_data: dict) -> str:
             "semantic web", "rdf", "object model"
         ],
         "license": "MIT",
+        "extra": release_metadata(schema_data),
         "homepage": REPO_HOMEPAGE,
         "support": {
             "source": f"{REPO_HOMEPAGE}/tree/main/php-connector",
@@ -574,7 +598,7 @@ def generate_root_composer_json(schema_data: dict) -> str:
     licence of the code it actually contains.
     """
     data = {
-        "name": PACKAGIST_PACKAGE_NAME,
+        "name": packagist_package_name(),
         "type": "library",
         "description": "DFC LinkML Semantic Object Connector for PHP",
         "keywords": [
@@ -582,6 +606,7 @@ def generate_root_composer_json(schema_data: dict) -> str:
             "semantic web", "rdf", "object model"
         ],
         "license": "MIT",
+        "extra": release_metadata(schema_data),
         "homepage": REPO_HOMEPAGE,
         "support": {
             "source": f"{REPO_HOMEPAGE}/tree/main/php-connector",
@@ -761,6 +786,7 @@ class SemanticObject
 def generate_connector(schema_data: dict) -> str:
     ontology_version = schema_data.get('ontology_version', '2.0.0')
     taxonomy_version = schema_data.get('taxonomy_version', '2.0.0')
+    sdk_version = package_identity.sdk_version()
     context_url = f'https://w3id.org/dfc/ontology/v{ontology_version}/context/context_{ontology_version}.json'
 
     class_names = sorted(schema_data.get('classes', {}).keys())
@@ -824,6 +850,9 @@ def generate_connector(schema_data: dict) -> str:
 
 class Connector
 {{
+    public const SDK_VERSION = '{sdk_version}';
+    public const ONTOLOGY_VERSION = '{ontology_version}';
+    public const TAXONOMY_VERSION = '{taxonomy_version}';
     public const ONTOLOGY_BASE_URL = 'https://w3id.org/dfc/ontology';
     public const TAXONOMY_BASE_URL = 'https://w3id.org/dfc/taxonomies';
     public const DEFAULT_CONTEXT_URL = '{context_url}';

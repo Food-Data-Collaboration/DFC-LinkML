@@ -2,6 +2,7 @@ export { SemanticObject } from "./core/SemanticObject.js";
 export { Connector } from "./core/Connector.js";
 export { JsonLdSerializer } from "./core/JsonLdSerializer.js";
 export { VocabularyLoader } from "./core/VocabularyLoader.js";
+export { SDK_VERSION, ONTOLOGY_VERSION, TAXONOMY_VERSION } from "./core/version.js";
 export { Address, type AddressParams } from "./models/Address.js";
 export { Agent, type AgentParams } from "./models/Agent.js";
 export { AllergenCharacteristic, type AllergenCharacteristicParams } from "./models/AllergenCharacteristic.js";

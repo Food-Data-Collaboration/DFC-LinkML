@@ -13,7 +13,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install pytest pyyaml click rdflib linkml-runtime
-      - run: python -m pytest tests/test_owl2linkml.py tests/test_jsr_score.py tests/test_packagist_manifest.py tests/test_release_versioning.py tests/test_model_reference.py tests/test_concepts_docs.py tests/test_docs_surface.py tests/test_docs_site.py tests/test_package_denylists.py tests/test_php_property_naming.py tests/test_publish_workflows.py tests/test_deprecation.py tests/test_cardinality.py tests/test_schema_linkml.py -m "not integration" -q
+      - run: python -m pytest tests/test_owl2linkml.py tests/test_jsr_score.py tests/test_packagist_manifest.py tests/test_release_versioning.py tests/test_model_reference.py tests/test_concepts_docs.py tests/test_docs_surface.py tests/test_docs_site.py tests/test_package_denylists.py tests/test_php_property_naming.py tests/test_publish_workflows.py tests/test_package_identity.py tests/test_deprecation.py tests/test_cardinality.py tests/test_schema_linkml.py -m "not integration" -q
       # php-connector/vendor is needed by the packagist tests: they run
       # `composer validate` and execute the PHP README snippets.
       - uses: shivammathur/setup-php@v2
@@ -44,7 +44,7 @@ jobs:
         if: matrix.lang == 'php'
         with:
           php-version: "8.2"
-          extensions: dom, mbstring, xmlwriter
+          extensions: dom, mbstring, pdo_sqlite, xmlwriter
           tools: composer
       - run: npm install && npm test && npm run build
         if: matrix.lang == 'typescript'
@@ -89,7 +89,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
-          extensions: dom, mbstring, xmlwriter
+          extensions: dom, mbstring, pdo_sqlite, xmlwriter
           tools: composer
       - run: pip install pytest pyyaml
       - run: npm install

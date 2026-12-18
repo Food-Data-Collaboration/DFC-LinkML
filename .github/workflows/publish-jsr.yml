@@ -2,7 +2,7 @@ name: Publish TypeScript Connector (jsr)
 on:
   push:
     tags:
-      - '@siol-data/linkml-connector@*'
+      - '@siol-data/linkml-connector-dfc-v2.0@*'
 jobs:
   publish:
     runs-on: ubuntu-latest

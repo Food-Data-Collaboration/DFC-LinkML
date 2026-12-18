@@ -121,10 +121,12 @@ def test_entry_point_links_every_top_level_section():
 
 
 def test_entry_point_documents_all_three_installs():
+    from scripts.package_identity import package_names
+    names = package_names()
     text = read(ENTRY)
-    assert 'npx jsr add @siol-data/linkml-connector' in text
-    assert 'gem install dfc-linkml-connector' in text
-    assert 'composer require siol-data/dfc-connector' in text
+    assert f'npx jsr add {names["typescript"]}' in text
+    assert f'gem install {names["ruby"]}' in text
+    assert f'composer require {names["php"]}' in text
 
 
 def test_entry_point_hello_matches_reality():

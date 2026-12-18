@@ -1,4 +1,4 @@
-# dfc-linkml-connector
+# dfc-linkml-connector-dfc-v2.0
 
 Ruby semantic object connector for the Data Food Consortium (DFC) standard.
 Generated from LinkML schema v2.0.0.
@@ -15,7 +15,7 @@ but with full class and property coverage from the LinkML schema.
 ## Installation
 
 ```ruby
-gem 'dfc-linkml-connector'
+gem 'dfc-linkml-connector-dfc-v2.0'
 ```
 
 ```bash

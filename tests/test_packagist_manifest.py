@@ -26,7 +26,9 @@ REPO = Path(__file__).resolve().parent.parent
 ROOT_MANIFEST = REPO / 'composer.json'
 DEV_MANIFEST = REPO / 'php-connector' / 'composer.json'
 
-PACKAGE_NAME = 'siol-data/dfc-connector'
+from scripts.package_identity import package_name  # noqa: E402
+
+PACKAGE_NAME = package_name('php')
 PHP_NAMESPACE = 'DataFoodConsortium\\Connector\\'
 
 # Top-level entries that make up the PHP package as packagist serves it.
@@ -168,7 +170,7 @@ def test_connectors_ship_mit_license():
 
 def test_ruby_gemspec_declares_mit_and_ships_license():
     """The gemspec is generated too; MIT is worthless if it is not packaged."""
-    gemspec = (REPO / 'ruby-gem' / 'dfc-linkml-connector.gemspec').read_text(encoding='utf-8')
+    gemspec = (REPO / 'ruby-gem' / f'{package_name("ruby")}.gemspec').read_text(encoding='utf-8')
     assert 'spec.license       = "MIT"' in gemspec, 'gemspec licence is not MIT'
     assert 'AGPL' not in gemspec, 'gemspec still declares AGPL'
     assert '["LICENSE", "README.md"]' in gemspec.replace('\n', ' ').replace('\\', ''), (

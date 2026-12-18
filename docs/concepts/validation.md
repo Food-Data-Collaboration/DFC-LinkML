@@ -72,7 +72,7 @@ library used by the TypeScript connector is a full JSON-LD processor, so
 
 ```typescript
 import jsonld from "jsonld";
-import { Connector } from "@siol-data/linkml-connector";
+import { Connector } from "@siol-data/linkml-connector-dfc-v2.0";
 
 const c = new Connector();
 const doc = JSON.parse(await c.export(org));

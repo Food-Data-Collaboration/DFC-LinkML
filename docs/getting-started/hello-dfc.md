@@ -7,19 +7,19 @@ concepts are identical.
 
 ```bash
 # TypeScript (published to jsr.io; the CLI writes the .npmrc entry for you)
-npx jsr add @siol-data/linkml-connector
+npx jsr add @siol-data/linkml-connector-dfc-v2.0
 
 # Ruby
-gem install dfc-linkml-connector
+gem install dfc-linkml-connector-dfc-v2.0
 
 # PHP
-composer require fooddatacollaboration/linkml-connector
+composer require siol-data/dfc-connector-dfc-v2.0
 ```
 
 ## Create an organization
 
 ```typescript
-import { Connector } from "@siol-data/linkml-connector";
+import { Connector } from "@siol-data/linkml-connector-dfc-v2.0";
 
 const c = new Connector();
 const org = c.createOrganization({

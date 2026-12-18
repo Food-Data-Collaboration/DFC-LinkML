@@ -4,22 +4,28 @@
 The three registries in this repo do not agree on how a version is declared,
 which made hand-cutting releases error-prone:
 
-  jsr.io      reads `version` from typescript-connector/jsr.json, and
-              publishes when a tag matching @siol-data/linkml-connector@*
-              is pushed
+  jsr.io      reads `name`/`version` from typescript-connector/jsr.json, and
+              publishes when a tag matching
+              @siol-data/linkml-connector-dfc-v2.0@* is pushed
   packagist   ignores the manifest entirely and derives the version from the
               git tag, which it accepts as X.Y.Z or vX.Y.Z
   RubyGems    same tag convention, plus `version` in the gemspec
   npm         reads package.json (inert since publishing was retired; kept in
               sync so the identity does not drift)
 
-So a release needs a version in two static files, a version in one generated
-file, and two tag shapes. This script owns all of it:
+Strategy C package names also carry the DFC major.minor line, derived from
+config/dfc-release.yaml by scripts/package_identity.py, so a breaking DFC
+release owns new registry names instead of overwriting the old line. Both the
+name and the version are kept in sync here.
 
-  config/dfc-release.yaml  sdk_version  <- the single source of truth
-  jsr.json / package.json  static, written here
-  *.gemspec               generated; `make generate` reads sdk_version
-  tags                    @siol-data/linkml-connector@X.Y.Z  and  vX.Y.Z
+So a release needs an identity in two static files, a version in one
+generated file, and two tag shapes. This script owns all of it:
+
+  config/dfc-release.yaml  sdk_version + DFC pins <- source of truth
+  jsr.json / package.json  static name + version, written here
+  *.gemspec               generated; `make generate` reads the pins
+  tags                    @siol-data/linkml-connector-dfc-v2.0@X.Y.Z
+                          and vX.Y.Z
 
 Usage:
   scripts/tag_release.py --show              # what the current release looks like
@@ -41,12 +47,16 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import package_identity  # noqa: E402
+
 MANIFEST = REPO / 'config' / 'dfc-release.yaml'
 JSR_JSON = REPO / 'typescript-connector' / 'jsr.json'
 NPM_JSON = REPO / 'typescript-connector' / 'package.json'
-GEMSPEC = REPO / 'ruby-gem' / 'dfc-linkml-connector.gemspec'
+GEMSPEC = REPO / 'ruby-gem' / f'{package_identity.package_name("ruby")}.gemspec'
 ROOT_COMPOSER = REPO / 'composer.json'
-JSR_SCOPE = 'siol-data'
+DEV_COMPOSER = REPO / 'php-connector' / 'composer.json'
 
 SEMVER = re.compile(r'^(\d+)\.(\d+)\.(\d+)$')
 
@@ -84,19 +94,25 @@ def bump(version: str, part: str) -> str:
 
 
 def tag_names(version: str) -> dict[str, str]:
+    names = package_identity.package_names()
     return {
-        'jsr': f'@{JSR_SCOPE}/linkml-connector@{version}',
+        'jsr': f'{names["typescript"]}@{version}',
         'packagist_and_rubygems': f'v{version}',
     }
 
 
-def set_json_version(path: Path, version: str) -> bool:
-    """Set the top-level "version" key, preserving the rest of the formatting."""
-    text = path.read_text(encoding='utf-8')
-    data = json.loads(text)
-    if data.get('version') == version:
+def set_json_identity(path: Path, name: str, version: str) -> bool:
+    """Set top-level "name" and "version", preserving key order and layout."""
+    data = json.loads(path.read_text(encoding='utf-8'))
+    changed = False
+    if data.get('name') != name:
+        data['name'] = name
+        changed = True
+    if data.get('version') != version:
+        data['version'] = version
+        changed = True
+    if not changed:
         return False
-    data['version'] = version
     # Re-serialise with the same shape the generator produces: 2-space indent,
     # trailing newline, keys in their existing order.
     path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
@@ -133,6 +149,23 @@ def manifest_versions() -> dict[str, str | None]:
     }
 
 
+def manifest_package_names() -> dict[str, str | None]:
+    """The package identity each manifest currently declares."""
+    gemspec = GEMSPEC.read_text(encoding='utf-8')
+    m = re.search(r"spec\.name\s*=\s*'([^']*)'", gemspec)
+    return {
+        'typescript-connector/jsr.json name':
+            json.loads(JSR_JSON.read_text()).get('name'),
+        'typescript-connector/package.json name':
+            json.loads(NPM_JSON.read_text()).get('name'),
+        'ruby-gem/*.gemspec name': m.group(1) if m else None,
+        'composer.json (packagist) name':
+            json.loads(ROOT_COMPOSER.read_text(encoding='utf-8')).get('name'),
+        'php-connector/composer.json name':
+            json.loads(DEV_COMPOSER.read_text(encoding='utf-8')).get('name'),
+    }
+
+
 def _untagged(version: str) -> bool:
     """True when neither registry tag exists for `version`.
 
@@ -166,6 +199,24 @@ def report(version: str) -> bool:
         consistent &= ok
         print(f'  {"OK " if ok else "!! "}{name:<42} {note}')
 
+    expected_names = package_identity.package_names()
+    current_names = manifest_package_names()
+    expected_by_key = {
+        'typescript-connector/jsr.json name': expected_names['typescript'],
+        'typescript-connector/package.json name': expected_names['typescript'],
+        'ruby-gem/*.gemspec name': expected_names['ruby'],
+        'composer.json (packagist) name': expected_names['php'],
+        'php-connector/composer.json name': expected_names['php'],
+    }
+    print('\npackage identity (DFC line '
+          f'{package_identity.dfc_segment()}):')
+    for name, found in current_names.items():
+        expected = expected_by_key[name]
+        ok = found == expected
+        consistent &= ok
+        note = 'in sync' if ok else f'OUT OF SYNC (is {found})'
+        print(f'  {"OK " if ok else "!! "}{name:<42} {note}')
+
     print('\ntags for this release:')
     for registry, tag in tag_names(version).items():
         exists = subprocess.run(
@@ -197,6 +248,13 @@ def main(argv: list[str] | None = None) -> None:
     args = p.parse_args(argv)
 
     manifest = load_manifest()
+    # Fail loudly before touching anything if the DFC pins cannot name a
+    # coherent Strategy C package line (e.g. ontology/taxonomy major.minor
+    # disagree).
+    try:
+        package_identity.package_names(manifest)
+    except package_identity.PackageIdentityError as exc:
+        raise SystemExit(str(exc))
     current = str(manifest.get('sdk_version') or '')
     if not current:
         raise SystemExit(f'no sdk_version in {MANIFEST}')
@@ -238,9 +296,10 @@ def main(argv: list[str] | None = None) -> None:
         print(f'Bumping {current} -> {version}')
         set_manifest_version(version)
 
-    if set_json_version(JSR_JSON, version):
+    names = package_identity.package_names()
+    if set_json_identity(JSR_JSON, names['typescript'], version):
         print(f'  updated {JSR_JSON.relative_to(REPO)}')
-    if set_json_version(NPM_JSON, version):
+    if set_json_identity(NPM_JSON, names['typescript'], version):
         print(f'  updated {NPM_JSON.relative_to(REPO)}')
     regenerate()
     if set_gemspec_version(version):

@@ -9,9 +9,9 @@ Three package names, three different trust models, one version number.
 
 | Registry | Package | Credential | Trigger |
 |---|---|---|---|
-| jsr.io | `@siol-data/linkml-connector` | OIDC (`id-token: write`) | tag `@siol-data/linkml-connector@X.Y.Z` |
-| packagist | `siol-data/dfc-connector` | none — reads the git tag | tag `vX.Y.Z` (webhook) |
-| rubygems | `dfc-linkml-connector` | OIDC trusted publisher | tag `vX.Y.Z` (runs) |
+| jsr.io | `@siol-data/linkml-connector-dfc-v2.0` | OIDC (`id-token: write`) | tag `@siol-data/linkml-connector-dfc-v2.0@X.Y.Z` |
+| packagist | `siol-data/dfc-connector-dfc-v2.0` | none — reads the git tag | tag `vX.Y.Z` (webhook) |
+| rubygems | `dfc-linkml-connector-dfc-v2.0` | OIDC trusted publisher | tag `vX.Y.Z` (runs) |
 
 Only rubygems needs a job to run. packagist derives everything from the tag, so
 "notifying" it is optional belt-and-braces; jsr and rubygems each need a real
@@ -20,6 +20,10 @@ and cannot be merged into one workflow.
 
 `config/dfc-release.yaml`'s `sdk_version` is the single source of truth, fanned
 out to `jsr.json`, `package.json`, and the gemspec by `scripts/tag_release.py`.
+Package names carry the DFC `major.minor` line (`-dfc-v2.0`), derived from the
+manifest by `scripts/package_identity.py`; `dfc_ontology_version` and
+`dfc_taxonomy_version` must agree on `major.minor`. The legacy unversioned
+names stop at SDK 2.1.0.
 
 ## Four bugs, one root cause
 

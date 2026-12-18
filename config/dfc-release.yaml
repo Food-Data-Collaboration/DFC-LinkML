@@ -8,10 +8,10 @@
 dfc_ontology_version: "2.0.0"
 dfc_taxonomy_version: "2.0.0"
 
-# SDK version — the version of the generated connectors, which tracks the DFC
-# major version and is independent of the ontology/taxonomy pins above.
-# This is the single source of truth. scripts/tag_release.py bumps it and
-# fans it out to every manifest; do not hand-edit the versions it writes:
+# SDK version — the version of the generated connectors. It is independent of
+# the ontology/taxonomy pins above, and is the single source of truth.
+# scripts/tag_release.py bumps it and fans it out to every manifest; do not
+# hand-edit the versions it writes:
 #
 #   typescript-connector/jsr.json          (static; jsr.io publish)
 #   typescript-connector/package.json      (static; npm identity)
@@ -20,13 +20,26 @@ dfc_taxonomy_version: "2.0.0"
 # php-connector/composer.json deliberately has no version: packagist.org
 # derives it from the git tag instead.
 #
+# Strategy C: every package name is versioned by the DFC major.minor line
+# derived from dfc_ontology_version (scripts/package_identity.py), so a future
+# DFC 3.0 release does not overwrite what 2.0 consumers depend on:
+#
+#   @siol-data/linkml-connector-dfc-v2.0   jsr.io / npm
+#   dfc-linkml-connector-dfc-v2.0          RubyGems
+#   siol-data/dfc-connector-dfc-v2.0       packagist
+#
+# The ontology and taxonomy pins must agree on major.minor, or package
+# identity derivation refuses to run. The legacy unversioned names
+# (@siol-data/linkml-connector, dfc-linkml-connector, siol-data/dfc-connector)
+# stop at SDK 2.1.0.
+#
 # The registries need different tag shapes for the same release, which
 # tag_release.py creates together:
 #
-#   @siol-data/linkml-connector@X.Y.Z   jsr.io     (publish-jsr.yml trigger)
-#   vX.Y.Z                              packagist  (composer require)
-#   vX.Y.Z                              RubyGems   (gem install, once published)
-sdk_version: "2.1.0"
+#   @siol-data/linkml-connector-dfc-v2.0@X.Y.Z   jsr.io     (publish-jsr.yml trigger)
+#   vX.Y.Z                                       packagist  (composer require)
+#   vX.Y.Z                                       RubyGems   (gem install, once published)
+sdk_version: "3.0.0"
 
 ontology:
   business_url: "https://w3id.org/dfc/ontology/v2.0.0/src/DFC_BusinessOntology.rdf"

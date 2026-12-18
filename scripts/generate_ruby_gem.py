@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cardinality  # noqa: E402
+import package_identity  # noqa: E402
 import preserve  # noqa: E402
 import schema_meta  # noqa: E402
 
@@ -182,23 +183,19 @@ def load_original_api() -> list[dict]:
 
 
 def load_sdk_version(fallback: str) -> str:
-    """The SDK version for the generated gemspec.
+    """The SDK version for the generated gem and version constants.
 
     config/dfc-release.yaml is the single source of truth, shared with
     scripts/tag_release.py. The schema's own `version` is the DFC ontology
     version, which is not the same thing — conflating them left the gem
     pinned at 2.0.0 while the TypeScript package moved on.
     """
-    for p in ('config/dfc-release.yaml', '../config/dfc-release.yaml',
-              '../../config/dfc-release.yaml'):
-        if Path(p).exists():
-            import yaml
-            found = yaml.safe_load(Path(p).read_text()).get('sdk_version')
-            if found:
-                return str(found)
-    print(f"Release manifest has no sdk_version; using schema version "
-          f"{fallback}", file=sys.stderr)
-    return fallback
+    try:
+        return package_identity.sdk_version()
+    except package_identity.PackageIdentityError as exc:
+        print(f"Release manifest has no usable sdk_version ({exc}); "
+              f"using schema version {fallback}", file=sys.stderr)
+        return fallback
 
 
 def original_aliases_for_class(class_name: str, schema_data: dict,
@@ -1377,9 +1374,10 @@ def generate_main_entry_point(schema_data: dict, hand_written=None) -> str:
         requires.append(f"require_relative '{entry}'")
 
     requires_str = '\n'.join(requires)
-    version = schema_data.get('version', '0.1.0')
-    ontology_version = schema_data.get('ontology_version', version)
-    taxonomy_version = schema_data.get('taxonomy_version', version)
+    schema_version = schema_data.get('version', '0.1.0')
+    version = load_sdk_version(schema_version)
+    ontology_version = schema_data.get('ontology_version', schema_version)
+    taxonomy_version = schema_data.get('taxonomy_version', schema_version)
 
     return f'''# frozen_string_literal: true
 
@@ -1402,6 +1400,8 @@ def generate_gemspec(schema_data: dict, gem_name: str) -> str:
     # The gem version is the SDK version from config/dfc-release.yaml, not the
     # schema's `version` (that is the DFC ontology version).
     version = load_sdk_version(schema_data.get('version', '0.1.0'))
+    ontology_version = schema_data.get('ontology_version', version)
+    taxonomy_version = schema_data.get('taxonomy_version', version)
     description = schema_data.get('description', 'DFC LinkML Connector')
     return f'''Gem::Specification.new do |spec|
   spec.name          = \'{gem_name}\'
@@ -1428,7 +1428,11 @@ def generate_gemspec(schema_data: dict, gem_name: str) -> str:
   spec.required_ruby_version = ">= 2.7.0"
 
   spec.metadata = {{
-    "rubygems_mfa_required" => "true"
+    "rubygems_mfa_required" => "true",
+    "source_code_uri" => "https://github.com/Food-Data-Collaboration/DFC-LinkML",
+    "dfc_sdk_version" => "{version}",
+    "dfc_ontology_version" => "{ontology_version}",
+    "dfc_taxonomy_version" => "{taxonomy_version}"
   }}
 end
 '''
@@ -1470,6 +1474,8 @@ def generate_readme(schema_data: dict, gem_name: str) -> str:
     slot_count = len(schema_data.get('slots', {}))
     enum_count = len(schema_data.get('enums', {}))
     version = schema_data.get('version', '0.1.0')
+    ontology_version = schema_data.get('ontology_version', version)
+    taxonomy_version = schema_data.get('taxonomy_version', version)
 
     return f'''# {gem_name}
 
@@ -1502,8 +1508,8 @@ require 'dfc_linkml_connector'
 
 # Create a connector with specific versions
 connector = DfcLinkmlConnector::Core::Connector.new(
-  ontology_version: "2.0.0",
-  taxonomy_version: "2.0.0"
+  ontology_version: "{ontology_version}",
+  taxonomy_version: "{taxonomy_version}"
 )
 
 # Load vocabularies from URLs (via w3id redirects)
@@ -1583,7 +1589,7 @@ def main():
         print(f"Original API aliases from: config/dfc-original-api.yaml "
               f"({len(api_slots)} slots)", file=sys.stderr)
 
-    gem_name = "dfc-linkml-connector"
+    gem_name = package_identity.package_name("ruby")
     output_dir = Path("ruby-gem")
 
     # Hand-written runtime code (lib/auth, lib/dpm) lives inside the gem but is

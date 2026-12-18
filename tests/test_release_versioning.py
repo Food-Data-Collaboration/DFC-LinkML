@@ -21,7 +21,9 @@ REPO = Path(__file__).resolve().parent.parent
 MANIFEST = REPO / 'config' / 'dfc-release.yaml'
 JSR_JSON = REPO / 'typescript-connector' / 'jsr.json'
 NPM_JSON = REPO / 'typescript-connector' / 'package.json'
-GEMSPEC = REPO / 'ruby-gem' / 'dfc-linkml-connector.gemspec'
+from scripts.package_identity import package_name  # noqa: E402
+
+GEMSPEC = REPO / 'ruby-gem' / f'{package_name("ruby")}.gemspec'
 ROOT_COMPOSER = REPO / 'composer.json'
 
 SEMVER = re.compile(r'^\d+\.\d+\.\d+$')
@@ -83,7 +85,7 @@ def test_tag_shapes_match_the_registry_requirements():
     from scripts.tag_release import tag_names
     v = sdk_version()
     tags = tag_names(v)
-    assert tags['jsr'] == f'@siol-data/linkml-connector@{v}'
+    assert tags['jsr'] == f'{package_name("typescript")}@{v}'
     # packagist accepts X.Y.Z or vX.Y.Z; vX.Y.Z also works for RubyGems.
     assert tags['packagist_and_rubygems'] == f'v{v}'
     assert SEMVER.match(tags['packagist_and_rubygems'].lstrip('v'))
@@ -91,9 +93,9 @@ def test_tag_shapes_match_the_registry_requirements():
 
 def test_publish_workflow_triggers_on_the_jsr_tag_shape():
     """The workflow matches a glob, so compare shapes rather than one tag."""
-    from scripts.tag_release import JSR_SCOPE, tag_names
+    from scripts.tag_release import tag_names
     workflow = (REPO / '.github' / 'workflows' / 'publish-jsr.yml').read_text(encoding='utf-8')
-    expected_glob = f"'@{JSR_SCOPE}/linkml-connector@*'"
+    expected_glob = f"'{package_name('typescript')}@*'"
     assert expected_glob in workflow, (
         f'publish-jsr.yml must trigger on {expected_glob}; the tag_release.py '
         f'scope and the workflow pattern have drifted'

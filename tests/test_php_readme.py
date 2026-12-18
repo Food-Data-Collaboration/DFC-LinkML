@@ -40,8 +40,9 @@ def test_readme_exists():
 
 
 def test_readme_documents_the_publish_identity():
+    from scripts.package_identity import package_name
     text = README.read_text(encoding='utf-8')
-    assert 'composer require siol-data/dfc-connector' in text, (
+    assert f'composer require {package_name("php")}' in text, (
         'README must show the published package name'
     )
 

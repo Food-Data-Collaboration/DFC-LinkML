@@ -1,6 +1,6 @@
 {
-  "name": "@siol-data/linkml-connector",
-  "version": "2.1.0",
+  "name": "@siol-data/linkml-connector-dfc-v2.0",
+  "version": "3.0.0",
   "exports": "./src/index.ts",
   "publish": {
     "include": [

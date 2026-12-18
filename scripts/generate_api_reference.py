@@ -29,6 +29,10 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / 'scripts'))
+
+import package_identity  # noqa: E402
+
 DEFAULT_SCHEMA = REPO / 'src' / 'dfc_business_linkml_v2_0.yaml'
 DEFAULT_OUT = REPO / 'docs' / 'reference' / 'api'
 
@@ -321,19 +325,20 @@ def generate(schema_path: Path, out_dir: Path) -> None:
     rb_methods, rb_accessors = parse_ruby(RUBY_CONNECTOR)
     php_methods, php_factories, php_accessors = parse_php(PHP_CONNECTOR)
     exports = parse_exports()
+    names = package_identity.package_names()
 
     out_dir.mkdir(parents=True, exist_ok=True)
     langs = [
         ('typescript', 'TypeScript', ts_methods, ts_factories,
-         '@siol-data/linkml-connector',
+         names['typescript'],
          f'{len(exports.get("typescript", []))} symbols from `src/index.ts`',
          ts_accessors, 'property', 1),
         ('ruby', 'Ruby', rb_methods, None,
-         'dfc-linkml-connector',
+         names['ruby'],
          'core + models, required from `lib/dfc_linkml_connector.rb`',
          rb_accessors, 'method', 2),
         ('php', 'PHP', php_methods, php_factories,
-         'siol-data/dfc-connector',
+         names['php'],
          'PSR-4 `DataFoodConsortium\\Connector\\` → `src`',
          php_accessors, 'method', 3),
     ]
@@ -371,9 +376,9 @@ Exports: {export_note}.
     index_rows = [
         '| Language | Connector methods | Factories | Package |',
         '|---|---|---|---|',
-        f'| [TypeScript](typescript.md) | {len(ts_methods)} | {len(ts_factories)} | `@siol-data/linkml-connector` |',
-        f'| [Ruby](ruby.md) | {len(rb_methods)} | 0 | `dfc-linkml-connector` |',
-        f'| [PHP](php.md) | {len(php_methods)} | {len(php_factories)} | `siol-data/dfc-connector` |',
+        f'| [TypeScript](typescript.md) | {len(ts_methods)} | {len(ts_factories)} | `{names["typescript"]}` |',
+        f'| [Ruby](ruby.md) | {len(rb_methods)} | 0 | `{names["ruby"]}` |',
+        f'| [PHP](php.md) | {len(php_methods)} | {len(php_factories)} | `{names["php"]}` |',
     ]
     (out_dir / 'index.md').write_text(f"""# Connector API reference
 

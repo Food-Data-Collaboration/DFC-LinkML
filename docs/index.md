@@ -13,33 +13,38 @@ naming, and the differences are documented rather than smoothed over.
 === "TypeScript"
 
     ```bash
-    npx jsr add @siol-data/linkml-connector
+    npx jsr add @siol-data/linkml-connector-dfc-v2.0
     ```
 
-    Published to [jsr.io](https://jsr.io/@siol-data/linkml-connector). That
+    Published to [jsr.io](https://jsr.io/@siol-data/linkml-connector-dfc-v2.0). That
     writes an `@jsr:registry` line to your `.npmrc` and adds the dependency,
     so plain `npm install` works afterwards.
 
 === "Ruby"
 
     ```bash
-    gem install dfc-linkml-connector
+    gem install dfc-linkml-connector-dfc-v2.0
     ```
 
 === "PHP"
 
     ```bash
-    composer require siol-data/dfc-connector
+    composer require siol-data/dfc-connector-dfc-v2.0
     ```
 
     packagist.org reads `composer.json` from the repository root of
     [DFC-LinkML](https://github.com/Food-Data-Collaboration/DFC-LinkML), so
     this installs from that repo directly.
 
+Package names carry the DFC `major.minor` line (`-dfc-v2.0`), so a breaking
+DFC release can ship beside this one; see the
+[package lines table](sdk-contract.md#package-lines-and-version-pins) for the
+SDK 3.0.0 names and the legacy names that stop at 2.1.0.
+
 ## Hello, DFC
 
 ```typescript
-import { Connector } from "@siol-data/linkml-connector";
+import { Connector } from "@siol-data/linkml-connector-dfc-v2.0";
 
 const c = new Connector();
 

@@ -30,8 +30,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "tests" / "cross_connector"))
 
+import package_identity  # noqa: E402
 from normalize import canonical_type, extract_objects, normalize_value  # noqa: E402
 from runner import import_jsonld  # noqa: E402
 
@@ -40,11 +42,16 @@ INVALID_DIR = REPO / "tests" / "conformance" / "invalid"
 
 # Connector name -> (display name, runtime needed, docs install command).
 # The install command is what the reader has to run to get this column working,
-# so the table doubles as the install matrix.
+# so the table doubles as the install matrix. Package names come from the
+# release manifest (Strategy C), not hardcoded copies.
+_PACKAGE_NAMES = package_identity.package_names()
 CONNECTORS = [
-    ("our-typescript", "TypeScript", "node", "npx jsr add @siol-data/linkml-connector"),
-    ("our-ruby", "Ruby", "ruby", "gem install dfc-linkml-connector"),
-    ("our-php", "PHP", "php", "composer require siol-data/dfc-connector"),
+    ("our-typescript", "TypeScript", "node",
+     f"npx jsr add {_PACKAGE_NAMES['typescript']}"),
+    ("our-ruby", "Ruby", "ruby",
+     f"gem install {_PACKAGE_NAMES['ruby']}"),
+    ("our-php", "PHP", "php",
+     f"composer require {_PACKAGE_NAMES['php']}"),
 ]
 
 

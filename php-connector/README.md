@@ -1,4 +1,4 @@
-# siol-data/dfc-connector
+# siol-data/dfc-connector-dfc-v2.0
 
 TypeScript, Ruby, and PHP connectors for the [Data Food Consortium (DFC)](https://datafoodconsortium.org/)
 standard, generated from the DFC LinkML schema (v2.0.0).
@@ -10,7 +10,7 @@ AGPLv3 (see the repository root `LICENSE`).
 ## Install
 
 ```bash
-composer require siol-data/dfc-connector
+composer require siol-data/dfc-connector-dfc-v2.0
 ```
 
 Requires PHP 8.1 or later. No PHP extension dependencies.

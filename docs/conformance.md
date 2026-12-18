@@ -16,9 +16,9 @@ Each cell is the result of running the same check `tests/conformance/test_confor
 
 | Connector | Install | Import | Round-trip | Detail |
 |---|---|---|---|---|
-| TypeScript | `npx jsr add @siol-data/linkml-connector` | pass | pass | — |
-| Ruby | `gem install dfc-linkml-connector` | pass | pass | — |
-| PHP | `composer require siol-data/dfc-connector` | pass | pass | — |
+| TypeScript | `npx jsr add @siol-data/linkml-connector-dfc-v2.0` | pass | pass | — |
+| Ruby | `gem install dfc-linkml-connector-dfc-v2.0` | pass | pass | — |
+| PHP | `composer require siol-data/dfc-connector-dfc-v2.0` | pass | pass | — |
 
 ## organization
 
@@ -26,9 +26,9 @@ Each cell is the result of running the same check `tests/conformance/test_confor
 
 | Connector | Install | Import | Round-trip | Detail |
 |---|---|---|---|---|
-| TypeScript | `npx jsr add @siol-data/linkml-connector` | pass | pass | — |
-| Ruby | `gem install dfc-linkml-connector` | pass | pass | — |
-| PHP | `composer require siol-data/dfc-connector` | pass | pass | — |
+| TypeScript | `npx jsr add @siol-data/linkml-connector-dfc-v2.0` | pass | pass | — |
+| Ruby | `gem install dfc-linkml-connector-dfc-v2.0` | pass | pass | — |
+| PHP | `composer require siol-data/dfc-connector-dfc-v2.0` | pass | pass | — |
 
 ## supplied-product
 
@@ -36,17 +36,17 @@ Each cell is the result of running the same check `tests/conformance/test_confor
 
 | Connector | Install | Import | Round-trip | Detail |
 |---|---|---|---|---|
-| TypeScript | `npx jsr add @siol-data/linkml-connector` | pass | pass | — |
-| Ruby | `gem install dfc-linkml-connector` | pass | pass | — |
-| PHP | `composer require siol-data/dfc-connector` | pass | pass | — |
+| TypeScript | `npx jsr add @siol-data/linkml-connector-dfc-v2.0` | pass | pass | — |
+| Ruby | `gem install dfc-linkml-connector-dfc-v2.0` | pass | pass | — |
+| PHP | `composer require siol-data/dfc-connector-dfc-v2.0` | pass | pass | — |
 
 ## Summary
 
 | Connector | Install | Cells passed | Failed | Not run |
 |---|---|---|---|---|
-| TypeScript | `npx jsr add @siol-data/linkml-connector` | 6 | 0 | 0 |
-| Ruby | `gem install dfc-linkml-connector` | 6 | 0 | 0 |
-| PHP | `composer require siol-data/dfc-connector` | 6 | 0 | 0 |
+| TypeScript | `npx jsr add @siol-data/linkml-connector-dfc-v2.0` | 6 | 0 | 0 |
+| Ruby | `gem install dfc-linkml-connector-dfc-v2.0` | 6 | 0 | 0 |
+| PHP | `composer require siol-data/dfc-connector-dfc-v2.0` | 6 | 0 | 0 |
 
 ## What this does not cover
 

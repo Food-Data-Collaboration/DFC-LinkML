@@ -97,7 +97,7 @@ require_relative 'models/who_subject'
 require_relative 'dpm'
 
 module DfcLinkmlConnector
-  VERSION = '2.0.0'
+  VERSION = '3.0.0'
   ONTOLOGY_VERSION = '2.0.0'
   TAXONOMY_VERSION = '2.0.0'
 end

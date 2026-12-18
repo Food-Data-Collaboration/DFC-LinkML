@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cardinality  # noqa: E402
+import package_identity  # noqa: E402
 import preserve  # noqa: E402
 import schema_meta  # noqa: E402
 
@@ -415,10 +416,9 @@ def _factory_doc_lines(class_name: str, class_data: dict, schema_data: dict, ts_
 # ---------------------------------------------------------------------------
 
 def generate_package_json(schema_data: dict) -> str:
-    version = schema_data.get('version', '2.0.0')
     return json.dumps({
-        "name": "@fooddatacollaboration/linkml-connector",
-        "version": version,
+        "name": package_identity.package_name("typescript"),
+        "version": package_identity.sdk_version(),
         "type": "module",
         "main": "dist/index.js",
         "types": "dist/index.d.ts",
@@ -1464,6 +1464,36 @@ def _present_hand_written_modules(src_dir: Path) -> list[str]:
     ]
 
 
+def generate_version_module(schema_data: dict) -> str:
+    """Export the SDK and DFC version pins as runtime constants.
+
+    The package name carries the DFC major.minor line (Strategy C), but code
+    also needs the exact pinned versions at runtime. They come from the same
+    release manifest and schema annotations as the generated package, so a
+    value cannot drift without `make check-generated` noticing.
+    """
+    sdk_version = package_identity.sdk_version()
+    ontology_version = schema_data.get('ontology_version', '0.0.0')
+    taxonomy_version = schema_data.get('taxonomy_version', '0.0.0')
+    return f'''/**
+ * Version pins for this generated connector.
+ *
+ * `SDK_VERSION` is the package version (from `config/dfc-release.yaml`);
+ * `ONTOLOGY_VERSION` and `TAXONOMY_VERSION` are the DFC pins the package was
+ * generated from and bundled with.
+ */
+
+/** The version of this generated connector package. */
+export const SDK_VERSION = "{sdk_version}";
+
+/** The DFC ontology version this connector targets. */
+export const ONTOLOGY_VERSION = "{ontology_version}";
+
+/** The DFC taxonomy version bundled with this connector. */
+export const TAXONOMY_VERSION = "{taxonomy_version}";
+'''
+
+
 def generate_main_entry_point(schema_data: dict, hand_written=None) -> str:
     """The package root: core, then every model, then the hand-written modules.
 
@@ -1477,6 +1507,7 @@ def generate_main_entry_point(schema_data: dict, hand_written=None) -> str:
         'export { Connector } from "./core/Connector.js";',
         'export { JsonLdSerializer } from "./core/JsonLdSerializer.js";',
         'export { VocabularyLoader } from "./core/VocabularyLoader.js";',
+        'export { SDK_VERSION, ONTOLOGY_VERSION, TAXONOMY_VERSION } from "./core/version.js";',
     ]
     for cn in class_names:
         ts = to_ts_class_name(cn)
@@ -1572,6 +1603,9 @@ def main():
 
     (src_dir / 'core' / 'Connector.ts').write_text(generate_connector_class(schema_data))
     print("  - src/core/Connector.ts", file=sys.stderr)
+
+    (src_dir / 'core' / 'version.ts').write_text(generate_version_module(schema_data))
+    print("  - src/core/version.ts", file=sys.stderr)
 
     print("\nGenerating model classes...", file=sys.stderr)
     model_count = 0
