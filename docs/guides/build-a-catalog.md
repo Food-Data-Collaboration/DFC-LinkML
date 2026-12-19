@@ -31,7 +31,7 @@ property exists on the class you are holding.
 === "TypeScript"
 
     ```typescript
-    import { Connector } from "@siol-data/linkml-connector";
+    import { Connector } from "@siol-data/linkml-connector-dfc-v2.0";
 
     const c = new Connector();
 

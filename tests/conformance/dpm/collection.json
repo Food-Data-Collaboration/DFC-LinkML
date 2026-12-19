@@ -1,0 +1,102 @@
+{
+  "kind": "collection",
+  "owner": "https://data.example.com/enterprise/e1",
+  "document": {
+    "@id": "https://data.example.com/enterprises/e1/platforms",
+    "dfc-t:platforms": {
+      "@type": "rdf:List",
+      "@list": [
+        {
+          "@id": "https://data.example.com/platform/p1",
+          "@type": "dfc-t:Platform",
+          "localId": "plat-1",
+          "dfc-t:hasAssignedScopes": {
+            "@type": "rdf:List",
+            "@list": [
+              {
+                "@id": "http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise",
+                "dfc-t:scope": "ReadEnterprise",
+                "@type": "dfc-t:Scope"
+              }
+            ]
+          }
+        },
+        {
+          "@id": "https://data.example.com/platform/p2",
+          "@type": "dfc-t:Platform",
+          "dfc-t:hasAssignedScopes": {
+            "@type": "rdf:List",
+            "@list": [
+              {
+                "@id": "http://example.org/scopes#ReadEverything",
+                "dfc-t:scope": "ReadEverything",
+                "@type": "dfc-t:Scope"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "kind": "collection",
+    "owner": "https://data.example.com/enterprise/e1",
+    "id": "https://data.example.com/enterprises/e1/platforms",
+    "subjects": [
+      "https://data.example.com/platform/p1",
+      "https://data.example.com/platform/p2"
+    ],
+    "assignments": [
+      {
+        "subject": "https://data.example.com/platform/p1",
+        "localId": "plat-1",
+        "scopes": ["ReadEnterprise"],
+        "unknown": []
+      },
+      {
+        "subject": "https://data.example.com/platform/p2",
+        "localId": null,
+        "scopes": ["ReadEverything"],
+        "unknown": ["ReadEverything"]
+      }
+    ],
+    "unknown": ["ReadEverything"],
+    "exported": {
+      "@id": "https://data.example.com/enterprises/e1/platforms",
+      "dfc-t:platforms": {
+        "@type": "rdf:List",
+        "@list": [
+          {
+            "@id": "https://data.example.com/platform/p1",
+            "@type": "dfc-t:Platform",
+            "localId": "plat-1",
+            "dfc-t:hasAssignedScopes": {
+              "@type": "rdf:List",
+              "@list": [
+                {
+                  "@id": "http://w3id.org/dfc/taxonomies/v2.0.0/scopes.rdf#ReadEnterprise",
+                  "dfc-t:scope": "ReadEnterprise",
+                  "@type": "dfc-t:Scope"
+                }
+              ]
+            }
+          },
+          {
+            "@id": "https://data.example.com/platform/p2",
+            "@type": "dfc-t:Platform",
+            "dfc-t:hasAssignedScopes": {
+              "@type": "rdf:List",
+              "@list": [
+                {
+                  "@id": "http://example.org/scopes#ReadEverything",
+                  "dfc-t:scope": "ReadEverything",
+                  "@type": "dfc-t:Scope"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

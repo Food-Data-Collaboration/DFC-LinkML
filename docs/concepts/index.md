@@ -57,4 +57,6 @@ that.
 **Authorization** — a scope is a coarse API gate, not a permission. The
 assignment table is deployment state, so `ScopeAssignment` is hand-written
 rather than generated, keyed on the scope's `skos:notation`, and it reports
-rather than drops a scope it does not recognise.
+rather than drops a scope it does not recognise. The store fails closed: a
+backend outage raises rather than reading as "no grant", and an unknown
+notation is always a denial.

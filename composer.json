@@ -1,5 +1,5 @@
 {
-    "name": "siol-data/dfc-connector",
+    "name": "siol-data/dfc-connector-dfc-v2.0",
     "type": "library",
     "description": "DFC LinkML Semantic Object Connector for PHP",
     "keywords": [
@@ -11,6 +11,13 @@
         "object model"
     ],
     "license": "MIT",
+    "extra": {
+        "dfc": {
+            "sdk_version": "3.0.0",
+            "ontology_version": "2.0.0",
+            "taxonomy_version": "2.0.0"
+        }
+    },
     "homepage": "https://github.com/Food-Data-Collaboration/DFC-LinkML",
     "support": {
         "source": "https://github.com/Food-Data-Collaboration/DFC-LinkML/tree/main/php-connector",

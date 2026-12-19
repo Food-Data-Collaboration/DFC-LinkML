@@ -1,0 +1,98 @@
+{
+  "path_cases": [
+    {
+      "kind": "platforms",
+      "owner": "ent_1",
+      "expected": "/enterprises/ent_1/platforms"
+    },
+    {
+      "kind": "platform",
+      "owner": "ent_1",
+      "localId": "plat-1",
+      "expected": "/enterprises/ent_1/platforms/plat-1"
+    },
+    {
+      "kind": "platforms",
+      "owner": "a b/c?d#e%f",
+      "expected": "/enterprises/a%20b%2Fc%3Fd%23e%25f/platforms"
+    },
+    {
+      "kind": "platform",
+      "owner": "org/1",
+      "localId": "id with space",
+      "expected": "/enterprises/org%2F1/platforms/id%20with%20space"
+    },
+    {
+      "kind": "platform",
+      "owner": "entrée",
+      "localId": "plat~1",
+      "expected": "/enterprises/entr%C3%A9e/platforms/plat~1"
+    },
+    {
+      "kind": "platforms",
+      "owner": "a!b'c(d)e*f",
+      "expected": "/enterprises/a%21b%27c%28d%29e%2Af/platforms"
+    },
+    {
+      "kind": "platform",
+      "owner": "e1",
+      "localId": "a…é",
+      "expected": "/enterprises/e1/platforms/a%E2%80%A6%C3%A9"
+    }
+  ],
+  "scope_for": [
+    {"segment": "enterprises", "verb": "GET", "notation": "ReadEnterprise"},
+    {"segment": "enterprises", "verb": "PUT", "notation": "WriteEnterprise"},
+    {"segment": "products", "verb": "GET", "notation": "ReadProducts"},
+    {"segment": "products", "verb": "PUT", "notation": "WriteProducts"},
+    {"segment": "orders", "verb": "GET", "notation": "ReadOrders"},
+    {"segment": "orders", "verb": "PUT", "notation": "WriteOrders"},
+    {"segment": "enterprises", "verb": "get", "notation": "ReadEnterprise"},
+    {"segment": "orders", "verb": "put", "notation": "WriteOrders"}
+  ],
+  "expected": {
+    "routes": [
+      {"notation": "ReadEnterprise", "segment": "enterprises", "verb": "GET"},
+      {"notation": "WriteEnterprise", "segment": "enterprises", "verb": "PUT"},
+      {"notation": "ReadProducts", "segment": "products", "verb": "GET"},
+      {"notation": "WriteProducts", "segment": "products", "verb": "PUT"},
+      {"notation": "ReadOrders", "segment": "orders", "verb": "GET"},
+      {"notation": "WriteOrders", "segment": "orders", "verb": "PUT"}
+    ],
+    "segments": {
+      "ReadEnterprise": "enterprises",
+      "ReadProducts": "products",
+      "ReadOrders": "orders",
+      "WriteEnterprise": "enterprises",
+      "WriteProducts": "products",
+      "WriteOrders": "orders"
+    },
+    "verbs": {
+      "ReadEnterprise": "GET",
+      "ReadProducts": "GET",
+      "ReadOrders": "GET",
+      "WriteEnterprise": "PUT",
+      "WriteProducts": "PUT",
+      "WriteOrders": "PUT"
+    },
+    "scopeFor": [
+      {"segment": "enterprises", "verb": "GET", "notation": "ReadEnterprise"},
+      {"segment": "enterprises", "verb": "PUT", "notation": "WriteEnterprise"},
+      {"segment": "products", "verb": "GET", "notation": "ReadProducts"},
+      {"segment": "products", "verb": "PUT", "notation": "WriteProducts"},
+      {"segment": "orders", "verb": "GET", "notation": "ReadOrders"},
+      {"segment": "orders", "verb": "PUT", "notation": "WriteOrders"},
+      {"segment": "enterprises", "verb": "get", "notation": "ReadEnterprise"},
+      {"segment": "orders", "verb": "put", "notation": "WriteOrders"}
+    ],
+    "paths": [
+      "/enterprises/ent_1/platforms",
+      "/enterprises/ent_1/platforms/plat-1",
+      "/enterprises/a%20b%2Fc%3Fd%23e%25f/platforms",
+      "/enterprises/org%2F1/platforms/id%20with%20space",
+      "/enterprises/entr%C3%A9e/platforms/plat~1",
+      "/enterprises/a%21b%27c%28d%29e%2Af/platforms",
+      "/enterprises/e1/platforms/a%E2%80%A6%C3%A9"
+    ]
+  }
+}

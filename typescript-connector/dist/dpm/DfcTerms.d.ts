@@ -18,5 +18,11 @@ export declare const HAS_ASSIGNED_SCOPES = "dfc-t:hasAssignedScopes";
 export declare const SCOPE_TYPE = "dfc-t:Scope";
 /** `dfc-t:scope` — the `skos:notation` literal inside each list element. */
 export declare const SCOPE_TERM = "dfc-t:scope";
+/** `dfc-t:platforms` — the rdf:List of platform nodes in a DPM collection. */
+export declare const PLATFORMS = "dfc-t:platforms";
+/** `dfc-t:Platform` — the `@type` of a platform node in a DPM document. */
+export declare const PLATFORM_TYPE = "dfc-t:Platform";
+/** `localId` — the DPM server-internal id of a platform's holder. Not identity. */
+export declare const LOCAL_ID = "localId";
 /** `rdf:List` — the `@type` of the list wrapper itself. */
 export declare const RDF_LIST = "rdf:List";

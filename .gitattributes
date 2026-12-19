@@ -1,4 +1,4 @@
-# What ships to consumers who run `composer require siol-data/linkml-connector`.
+# What ships to consumers who run `composer require siol-data/dfc-connector-dfc-v2.0`.
 #
 # Packagist builds the dist from GitHub's zipball of the tagged commit, and that
 # is the whole repository unless paths are export-ignored here. Measured before

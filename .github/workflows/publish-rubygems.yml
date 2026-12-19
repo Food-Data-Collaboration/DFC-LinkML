@@ -1,11 +1,11 @@
 name: Publish Ruby gem
 
-# Publishes dfc-linkml-connector to rubygems.org on a `v*` tag.
+# Publishes dfc-linkml-connector-dfc-v2.0 to rubygems.org on a `v*` tag.
 #
 # RubyGems is the one registry here that is not derived from the tag alone: it
 # needs a credentialed `gem push`, so unlike packagist (which reads the git tag
 # via webhook) this job has to run. It therefore cannot be folded into the
-# jsr publish path, which fires on the scoped `@siol-data/linkml-connector@*`
+# jsr publish path, which fires on the scoped `@siol-data/linkml-connector-dfc-v2.0@*`
 # tag -- a different tag from the `v*` one this listens to.
 #
 # Unlike packagist's notify step, a failure here is fatal by design. A tag that
@@ -39,7 +39,7 @@ jobs:
       contents: read
       id-token: write
 
-    # The gemspec is at ruby-gem/dfc-linkml-connector.gemspec, not the repo
+    # The gemspec is at ruby-gem/dfc-linkml-connector-dfc-v2.0.gemspec, not the repo
     # root. Every step below operates on the gem, so the directory is set once
     # here rather than repeated per step -- and because `gem build` fails with a
     # "couldn't find a gemspec" error rather than anything subtler, getting this
@@ -109,11 +109,11 @@ jobs:
       # not a gem instead of printing something that looks like a version.
       - name: Build the gem
         run: |
-          gem build dfc-linkml-connector.gemspec
+          gem build dfc-linkml-connector-dfc-v2.0.gemspec
           version=$(ruby -rrubygems/package \
             -e 'puts Gem::Package.new(ARGV[0]).spec.version' \
-            dfc-linkml-connector-*.gem)
-          echo "built dfc-linkml-connector ${version}"
+            dfc-linkml-connector-dfc-v2.0-*.gem)
+          echo "built dfc-linkml-connector-dfc-v2.0 ${version}"
           echo "GEM_VERSION=${version}" >> "$GITHUB_ENV"
 
       # Guards the release invariant that config/dfc-release.yaml's sdk_version is
@@ -127,7 +127,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
-          echo "building dfc-linkml-connector ${GEM_VERSION} from ${RELEASE_TAG}"
+          echo "building dfc-linkml-connector-dfc-v2.0 ${GEM_VERSION} from ${RELEASE_TAG}"
           tag_version="${RELEASE_TAG#v}"
           if [ "$tag_version" != "$GEM_VERSION" ]; then
             echo "::error::tag is ${RELEASE_TAG} but the gemspec builds ${GEM_VERSION}"
@@ -151,12 +151,12 @@ jobs:
         id: already
         run: |
           published=$(curl -sS -o /tmp/versions.json -w '%{http_code}' \
-            "https://rubygems.org/api/v1/versions/dfc-linkml-connector.json" || echo 000)
+            "https://rubygems.org/api/v1/versions/dfc-linkml-connector-dfc-v2.0.json" || echo 000)
           if [ "$published" = "200" ] && grep -q "\"number\":\"${GEM_VERSION}\"" /tmp/versions.json; then
-            echo "::warning::dfc-linkml-connector ${GEM_VERSION} is already on rubygems.org; skipping."
+            echo "::warning::dfc-linkml-connector-dfc-v2.0 ${GEM_VERSION} is already on rubygems.org; skipping."
             echo "should_push=false" >> "$GITHUB_OUTPUT"
           else
-            echo "dfc-linkml-connector ${GEM_VERSION} is not published (API HTTP ${published}); will push."
+            echo "dfc-linkml-connector-dfc-v2.0 ${GEM_VERSION} is not published (API HTTP ${published}); will push."
             echo "should_push=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -197,7 +197,7 @@ jobs:
             echo "::error::no credential after the OIDC exchange; check the trusted publisher on rubygems.org."
             exit 1
           fi
-          gem push dfc-linkml-connector-*.gem
+          gem push dfc-linkml-connector-dfc-v2.0-*.gem
 
       # Confirms the artifact is actually served, which is not the same as the
       # push having exited 0 -- propagation is not immediate and an owner
@@ -206,9 +206,9 @@ jobs:
         if: steps.already.outputs.should_push == 'true'
         run: |
           for attempt in 1 2 3 4 5 6; do
-            if curl -fsS "https://rubygems.org/api/v1/versions/dfc-linkml-connector.json" \
+            if curl -fsS "https://rubygems.org/api/v1/versions/dfc-linkml-connector-dfc-v2.0.json" \
                | grep -q "\"number\":\"${GEM_VERSION}\""; then
-              echo "rubygems.org serves dfc-linkml-connector ${GEM_VERSION}"
+              echo "rubygems.org serves dfc-linkml-connector-dfc-v2.0 ${GEM_VERSION}"
               exit 0
             fi
             echo "attempt ${attempt}/6: ${GEM_VERSION} not visible yet, waiting 30s"

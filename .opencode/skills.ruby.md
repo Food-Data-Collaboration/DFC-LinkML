@@ -86,7 +86,7 @@
 
 ```
 ruby-gem/
-  dfc-linkml-connector.gemspec
+  dfc-linkml-connector-dfc-v2.0.gemspec
   Gemfile
   Rakefile
   README.md

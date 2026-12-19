@@ -40,10 +40,12 @@ def test_workflow_parses():
     assert isinstance(workflow(), dict)
 
 
-def test_jsr_tag_trigger_is_unchanged():
+def test_jsr_tag_trigger_matches_the_package_identity():
+    from scripts.package_identity import package_name
     tags = workflow()[True]['push']['tags']
-    assert tags == ['@siol-data/linkml-connector@*'], (
-        f'jsr publish trigger drifted: {tags}'
+    expected = f'{package_name("typescript")}@*'
+    assert tags == [expected], (
+        f'jsr publish trigger drifted: expected {[expected]}, got {tags}'
     )
 
 

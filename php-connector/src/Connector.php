@@ -28,6 +28,9 @@ namespace DataFoodConsortium\Connector;
 
 class Connector
 {
+    public const SDK_VERSION = '3.0.0';
+    public const ONTOLOGY_VERSION = '2.0.0';
+    public const TAXONOMY_VERSION = '2.0.0';
     public const ONTOLOGY_BASE_URL = 'https://w3id.org/dfc/ontology';
     public const TAXONOMY_BASE_URL = 'https://w3id.org/dfc/taxonomies';
     public const DEFAULT_CONTEXT_URL = 'https://w3id.org/dfc/ontology/v2.0.0/context/context_2.0.0.json';

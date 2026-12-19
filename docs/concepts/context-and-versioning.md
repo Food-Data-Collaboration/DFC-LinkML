@@ -120,7 +120,7 @@ If you need to bypass compaction entirely, `JsonLdSerializer` is exported and
 does the expansion-only step:
 
 ```typescript
-import { JsonLdSerializer } from "@siol-data/linkml-connector";
+import { JsonLdSerializer } from "@siol-data/linkml-connector-dfc-v2.0";
 new JsonLdSerializer(context).serialize(org, carrots);
 ```
 
